@@ -1,10 +1,13 @@
 """Environment-backed application settings."""
+
 import os
 from dataclasses import dataclass
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
+
 
 @dataclass(frozen=True, slots=True)
 class Settings:
@@ -17,5 +20,6 @@ class Settings:
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
+
 
 settings = Settings()
