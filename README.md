@@ -5,11 +5,12 @@ HYDRA is a modular financial operations and agent-orchestration foundation. This
 ## Current capabilities
 
 - Crimson, black, and gold Streamlit dashboard.
-- ExpertBoard: orchestration, trading research, portfolio, liquidity, automation, security, monetization, and marketing.
+- ExpertBoard registry for orchestration, trading research, portfolio, liquidity, automation, security, monetization, and marketing.
 - SQLite ledger with decimal-safe amounts and idempotency protection.
 - Default-deny transaction policy. Live execution is deliberately not implemented.
 - Docker deployment using a non-root user, read-only container filesystem, dropped Linux capabilities, and persistent database volume.
-- Automated tests for ledger integrity and transaction safety.
+- GitHub Actions lint and test pipeline.
+- Security policy and architecture documentation.
 
 ## Quick start
 
@@ -30,6 +31,12 @@ Open http://localhost:8501.
     docker compose up --build -d
     docker compose logs -f hydra
 
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Uniswap AI Skills integration plan](docs/uniswap-integration.md)
+- [Security policy](SECURITY.md)
+
 ## Security boundaries
 
 - Never put private keys or seed phrases in prompts, source control, or the application database.
@@ -49,6 +56,4 @@ Open http://localhost:8501.
 6. Marketplace metering, commission accounting, and audited credit lifecycle.
 7. Production readiness review, monitoring, backups, and controlled rollout.
 
-See .env.example for configuration. AI features are disabled by default. Never commit .env or provider credentials.
-
-See LICENSE for license terms.
+See .env.example for configuration. AI features are disabled by default. Never commit .env or provider credentials. See LICENSE for license terms.
