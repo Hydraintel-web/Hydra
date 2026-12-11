@@ -1,5 +1,4 @@
-"""ExpertBoard registry. Agents describe and review work; they do not execute trades."""
-
+"""ExpertBoard registry. Agents research, review, and coordinate; they never sign or broadcast."""
 from dataclasses import dataclass
 
 
@@ -12,44 +11,32 @@ class Agent:
 
 
 EXPERT_BOARD = (
-    Agent(
-        "ChiefOrchestrator",
-        "Routes work, tracks decisions, and enforces approval gates.",
-        ("coordinate", "summarize"),
-    ),
-    Agent(
-        "TradingAgent",
-        "Researches markets and prepares trade simulations.",
-        ("market_read", "quote", "simulate"),
-    ),
-    Agent(
-        "PortfolioAgent",
-        "Tracks holdings, allocation, and exposure.",
-        ("portfolio_read", "analyze"),
-    ),
-    Agent(
-        "LiquidityAgent",
-        "Models liquidity positions, fees, and impermanent-loss scenarios.",
-        ("market_read", "simulate"),
-    ),
-    Agent(
-        "AutomationAgent",
-        "Plans recurring workflows such as DCA without broadcasting transactions.",
-        ("plan", "schedule_preview"),
-    ),
-    Agent(
-        "SecurityAgent",
-        "Reviews contract, wallet, and transaction risk.",
-        ("security_review", "block"),
-    ),
-    Agent(
-        "MonetizationAgent",
-        "Measures product revenue, costs, commissions, and unit economics.",
-        ("ledger_read", "analyze"),
-    ),
-    Agent(
-        "MarketingAgent",
-        "Plans acquisition, retention, and marketplace growth.",
-        ("analyze", "draft"),
-    ),
+    Agent("ChiefOrchestrator", "Routes work, tracks decisions, and enforces approval gates.",
+          ("coordinate", "summarize", "escalate")),
+    Agent("MarketIntelligenceAgent", "Collects live exchange data, market breadth, and catalysts.",
+          ("market_read", "news_read", "rank_candidates")),
+    Agent("ForecastingAgent", "Produces timestamped short-horizon estimates with uncertainty bands.",
+          ("forecast_read", "confidence_score", "forecast_audit")),
+    Agent("TechnicalAnalysisAgent", "Measures trend, volatility, momentum, volume, and order-flow signals.",
+          ("candle_read", "indicator_calculate", "trend_review")),
+    Agent("TradingAgent", "Builds evidence-backed trade intents for separate approval and wallet review.",
+          ("market_read", "quote_read", "trade_intent_create")),
+    Agent("PortfolioAgent", "Tracks holdings, allocation, concentration, and exposure.",
+          ("portfolio_read", "allocation_analyze", "exposure_alert")),
+    Agent("LiquidityAgent", "Monitors pool depth, liquidity changes, fees, and slippage estimates.",
+          ("pool_read", "liquidity_analyze", "slippage_estimate")),
+    Agent("RiskAgent", "Applies loss limits, position limits, concentration checks, and halt rules.",
+          ("risk_review", "limit_check", "halt_recommend")),
+    Agent("SecurityAgent", "Reviews token contracts, permissions, approvals, and transaction risk.",
+          ("security_review", "contract_read", "block")),
+    Agent("TreasuryAgent", "Reconciles treasury balances, cash flows, and reserve policy.",
+          ("treasury_read", "reconcile", "reserve_analyze")),
+    Agent("BootyVerseSettlementAgent", "Audits marketplace task settlement and internal credit accounting.",
+          ("ledger_read", "settlement_review", "credit_reconcile")),
+    Agent("MonetizationAgent", "Measures revenue, costs, commissions, and unit economics.",
+          ("ledger_read", "revenue_analyze", "margin_report")),
+    Agent("MarketingAgent", "Plans acquisition, retention, pricing, and marketplace growth.",
+          ("campaign_analyze", "pricing_analyze", "draft")),
+    Agent("AuditorAgent", "Checks source provenance, decision trails, data freshness, and agent outputs.",
+          ("audit_read", "provenance_check", "report")),
 )
