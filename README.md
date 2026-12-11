@@ -1,23 +1,29 @@
-# HYDRA | Sentinel
+# HYDRA | Sentinel Command
 
-HYDRA is a modular financial operations and agent-orchestration foundation. This release establishes a secure application shell, ExpertBoard registry, append-only internal ledger, and fail-closed transaction policy.
+HYDRA is a modular financial-operations and agent-orchestration foundation for Sentinel Corporation and HYDRA Advanced Intelligence Labs (H.A.I.L.). This branch adds a branded live-research command center, a transparent two-hour market-momentum ranking, read-only Base token checks, and an expanded governed ExpertBoard.
 
 ## Current capabilities
 
-- Crimson, black, and gold Streamlit dashboard.
-- ExpertBoard registry for orchestration, trading research, portfolio, liquidity, automation, security, monetization, and marketing.
-- SQLite ledger with decimal-safe amounts and idempotency protection.
-- Default-deny transaction policy. Live execution is deliberately not implemented.
-- Docker deployment using a non-root user, read-only container filesystem, dropped Linux capabilities, and persistent database volume.
-- GitHub Actions lint and test pipeline.
-- Security policy and architecture documentation.
+- Crimson, obsidian, and gold Streamlit command center.
+- Live Binance Spot market-data adapter using public ticker and five-minute candle endpoints.
+- Top-10 two-hour momentum estimates with uncertainty bands, confidence scores, volume, observed returns, and order-flow context.
+- ExpertBoard registry covering orchestration, market intelligence, forecasting, technical analysis, trading research, portfolio, liquidity, risk, security, treasury, BootyVerse settlement, monetization, marketing, and audit.
+- Read-only Base RPC checks for chain ID, deployed bytecode, ERC-20 name, symbol, decimals, and total supply.
+- SQLite internal ledger with decimal-safe amounts and idempotency protection.
+- Explicit separation between internal Booty Bucks credits and the on-chain token.
+- Default-deny transaction posture. Wallet signing and transaction broadcasting are not implemented.
+- Docker deployment and GitHub Actions quality pipeline.
+
+## Forecast limitations
+
+The current forecast is momentum-heuristic-v1, not a trained or independently validated predictive model. It uses recent two-hour and 30-minute price movement, taker-buy ratio, volume, and realized volatility. Its confidence score is a heuristic score, not a probability. Its uncertainty band is not a stop-loss or guarantee. Backtesting, walk-forward validation, calibration, exchange-divergence checks, and live monitoring are still required before relying on the ranking for capital allocation.
 
 ## Quick start
 
 Requires Python 3.11 or newer.
 
     python -m venv .venv
-    # Windows PowerShell: .venv\Scripts\Activate.ps1
+    # Windows PowerShell: .venv\\Scripts\\Activate.ps1
     # macOS/Linux: source .venv/bin/activate
     python -m pip install -e ".[dev]"
     cp .env.example .env
@@ -25,35 +31,35 @@ Requires Python 3.11 or newer.
 
 Open http://localhost:8501.
 
-## Docker
+## Configuration
 
-    cp .env.example .env
-    docker compose up --build -d
-    docker compose logs -f hydra
+    HYDRA_ENV=development
+    HYDRA_DATABASE_PATH=./data/hydra.sqlite3
+    HYDRA_AI_ENABLED=false
+    HYDRA_CURRENCY_NAME=Booty Bucks
+    HYDRA_CURRENCY_SYMBOL=BB
+    HYDRA_BOOTYBUCKS_ADDRESS=0x72fe72Bd95D98383bF13A48d3B4e6E9Cd260dE7a
+    HYDRA_BASE_RPC_URLS=https://mainnet.base.org,https://base-rpc.publicnode.com
 
-## Documentation
-
-- [Architecture](docs/architecture.md)
-- [Uniswap AI Skills integration plan](docs/uniswap-integration.md)
-- [Security policy](SECURITY.md)
+Only public market-data and read-only RPC calls are used by these new adapters. Never put private keys or seed phrases in prompts, source control, or the application database.
 
 ## Security boundaries
 
-- Never put private keys or seed phrases in prompts, source control, or the application database.
-- Wallet signing must remain outside the language-model agent and require wallet-owner authorization.
-- Transaction evaluation defaults to deny. Even a policy-approved intent is not executable in this release.
-- Before live integration: use chain/token/wallet allowlists, quote and simulation checks, per-trade and daily caps, approval expiry, replay protection, monitoring, and an emergency stop.
-- Booty Bucks is an internal marketplace accounting unit only, not cash, a deposit, or a transferable on-chain asset.
-- Financial figures must come from connected accounts or explicitly entered and labeled. No fabricated balances or returns.
+- Wallet signing remains outside the language-model agent and requires wallet-owner review of the exact transaction.
+- No trading simulation or dry-run mode is provided.
+- Read-only data checks do not authorize transactions.
+- Internal marketplace credits, real-money accounting, and on-chain assets remain separate economic records.
+- Missing, stale, or inconsistent data must be shown as unavailable or blocked, never fabricated.
+- Forecasts are research outputs, not guaranteed gains or automatic buy/sell instructions.
 
 ## Roadmap
 
-1. Repository foundation and tests.
-2. Read-only market data adapters and portfolio import/reconciliation.
-3. Uniswap quote/swap simulation and v4 security review.
-4. Human approval service and wallet-signing boundary.
-5. DCA and liquidity planning in simulation, then testnet validation.
-6. Marketplace metering, commission accounting, and audited credit lifecycle.
-7. Production readiness review, monitoring, backups, and controlled rollout.
+1. Independent source/bytecode verification and full Booty Bucks holder/liquidity/locker audit.
+2. Multi-exchange market feeds, news/catalyst ingestion, and data provenance.
+3. Forecast backtesting, walk-forward evaluation, calibration, and model-drift alerts.
+4. Portfolio import and reconciliation with explicit data-source coverage.
+5. Human approval service and independently controlled wallet-signing boundary.
+6. Audited BootyVerse escrow, milestone settlement, credit lifecycle, and on-chain reconciliation.
+7. Production authentication, role-based access, durable queues, database migrations, backups, monitoring, and incident response.
 
-See .env.example for configuration. AI features are disabled by default. Never commit .env or provider credentials. See LICENSE for license terms.
+See Architecture, Security, and Uniswap AI Skills integration plan. AI features remain disabled by default.
