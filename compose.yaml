@@ -1,0 +1,22 @@
+services:
+  hydra:
+    build: .
+    container_name: hydra-sentinel
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      HYDRA_DATABASE_PATH: /app/data/hydra.sqlite3
+    volumes:
+      - hydra-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  hydra-data:
