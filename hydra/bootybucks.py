@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -15,10 +16,29 @@ class ChainReadError(RuntimeError):
     """Raised when Base RPC reads cannot be completed."""
 
 
+def _validate_rpc_url(url: str) -> str:
+    """Require an HTTPS RPC URL before passing it to urllib."""
+    try:
+        parsed = urllib.parse.urlsplit(url.strip())
+        _ = parsed.port  # Force malformed ports to fail validation.
+    except ValueError as exc:
+        raise ChainReadError("Base RPC URL is malformed.") from exc
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.fragment
+    ):
+        raise ChainReadError("Base RPC URL must be an HTTPS URL without credentials or fragment.")
+    return url.strip()
+
+
 def _rpc(url: str, method: str, params: list[Any]) -> Any:
+    safe_url = _validate_rpc_url(url)
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     request = urllib.request.Request(
-        url, data=body, headers={"Content-Type": "application/json", "User-Agent": "HYDRA-Sentinel/0.2"}
+        safe_url, data=body, headers={"Content-Type": "application/json", "User-Agent": "HYDRA-Sentinel/0.2"}
     )
     with urllib.request.urlopen(request, timeout=12) as response:
         payload = json.loads(response.read().decode("utf-8"))
