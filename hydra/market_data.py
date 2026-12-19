@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 BASE_URL = "https://api.binance.com"
+_ALLOWED_PATHS = frozenset({"/api/v3/ticker/24hr", "/api/v3/klines"})
 STABLE_BASES = {"USDC", "USDT", "BUSD", "FDUSD", "TUSD", "USDE", "DAI", "USDS", "USDP"}
 LEVERAGED_SUFFIXES = ("UP", "DOWN", "BULL", "BEAR")
 
@@ -18,8 +19,25 @@ class MarketDataError(RuntimeError):
 
 
 def _get_json(path: str, params: dict[str, Any] | None = None) -> Any:
+    try:
+        base = urllib.parse.urlsplit(BASE_URL)
+        _ = base.port
+    except ValueError as exc:
+        raise MarketDataError("Binance market-data base URL is malformed.") from exc
+    if (
+        base.scheme.lower() != "https"
+        or base.hostname != "api.binance.com"
+        or base.username is not None
+        or base.password is not None
+        or base.path not in ("", "/")
+        or base.query
+        or base.fragment
+    ):
+        raise MarketDataError("Market data is restricted to the Binance HTTPS API host.")
+    if path not in _ALLOWED_PATHS:
+        raise MarketDataError("Unsupported Binance market-data endpoint.")
     query = urllib.parse.urlencode(params or {})
-    url = f"{BASE_URL}{path}" + (f"?{query}" if query else "")
+    url = urllib.parse.urlunsplit(("https", "api.binance.com", path, query, ""))
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "HYDRA-Sentinel/0.2", "Accept": "application/json"},
