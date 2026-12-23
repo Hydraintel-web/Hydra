@@ -141,8 +141,12 @@ export default class HydraMarket extends PluginCommand<MarketSearchResult> {
 
   async execute(io: CommandIO): Promise<MarketSearchResult> {
     const resolved = await io.resolveInputs(inputs);
+    if (typeof resolved.query !== "string") {
+      throw new Error("A token, pair, or contract-address query is required.");
+    }
     const query = resolved.query.trim();
-    const chain = resolved.chain?.trim();
+    const chainInput = resolved.chain?.trim();
+    const chain = chainInput || undefined;
     const minLiquidityText = resolved.minLiquidityUsd?.trim();
     const limitText = resolved.limit?.trim();
 
