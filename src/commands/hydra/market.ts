@@ -94,7 +94,7 @@ function summarizePair(value: unknown): PairSummary | undefined {
   const chainId = asString(pair?.chainId);
   const dexId = asString(pair?.dexId);
   const pairAddress = asString(pair?.pairAddress);
-  if (!base || !quote || !chainId || !dexId || !pairAddress) return undefined;
+  if (!pair || !base || !quote || !chainId || !dexId || !pairAddress) return undefined;
 
   const liquidity = asRecord(pair.liquidity);
   const volume = asRecord(pair.volume);
