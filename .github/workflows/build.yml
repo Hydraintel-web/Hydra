@@ -1,0 +1,26 @@
+name: Build HYDRA MetaMask plugin
+
+on:
+  push:
+    branches:
+      - main
+      - feat/**
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.18"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile plugin and generate oclif manifest
+        run: npm run build
