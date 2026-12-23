@@ -1,0 +1,9 @@
+node_modules/
+dist/
+oclif.manifest.json
+*.tgz
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+bun.lock
+bun.lockb
