@@ -55,7 +55,7 @@ def test_signed_int24_decodes_positive_abi_word():
 def test_mask_immutables_masks_each_compiler_reference_range():
     from scripts.verify_hydra_bytecode import mask_immutables
 
-    code = "11" * 64
+    code = "11" * 80
     refs = {
         "42": [{"start": 0, "length": 32}],
         "77": [{"start": 48, "length": 16}],
