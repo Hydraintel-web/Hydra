@@ -76,6 +76,8 @@ Only public market-data and read-only RPC calls are used by these new adapters. 
 - Liquidity partner proposal: `docs/liquidity-partner-proposal.md`
 - Public risk disclosures: `docs/public-risk-disclosures.md`
 - Current market snapshot and liquidity asymmetry warning: `docs/current-market-snapshot-2026-12-23.md`
+- Existing token source recovery, static findings, and repairability gates: `docs/existing-token-repair-status.md`
+- Recovered project-supplied Solidity and original Standard JSON input: `contracts/reference/HydraToken.sol` and `contracts/verification/HYDRA_STANDARD_JSON_INPUT.json`
 - Static public landing page: `site/index.html`
 - MetaMask Agent Wallet market discovery integration: `integrations/metamask-agent-wallet/`
 - Windows 11 setup guide and PowerShell scripts: `docs/windows-setup.md`, `scripts/setup-windows.ps1`, and `scripts/run-windows.ps1`
