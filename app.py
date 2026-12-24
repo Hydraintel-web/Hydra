@@ -4,7 +4,8 @@ from __future__ import annotations
 import streamlit as st
 
 from hydra.agents import EXPERT_BOARD
-from hydra.bootybucks import ChainReadError, inspect_bootybucks
+from hydra.bootybucks import ChainReadError as BootyBucksReadError, inspect_bootybucks
+from hydra.base_token import ChainReadError as HydraReadError, inspect_hydra
 from hydra.config import settings
 from hydra.forecast import MODEL_VERSION, get_top_forecasts
 from hydra.ledger import Ledger
@@ -34,7 +35,7 @@ st.markdown('<div class="hydra-kicker">SENTINEL CORPORATION • H.A.I.L. • BAS
 st.title("🐉 HYDRA // SENTINEL COMMAND")
 st.caption("OMNI-QUANTUM operations • Crimson / Obsidian / Gold • Live data, no fabricated activity")
 
-pages = st.tabs(["COMMAND", "2H FORECAST", "BOOTY BUCKS", "EXPERTBOARD", "LEDGER", "CONTROL & AUDIT"])
+pages = st.tabs(["COMMAND", "2H FORECAST", "BOOTY BUCKS", "HYDRA TOKEN", "EXPERTBOARD", "LEDGER", "CONTROL & AUDIT"])
 
 with pages[0]:
     a, b, c, d = st.columns(4)
@@ -116,19 +117,61 @@ with pages[2]:
                    "They do NOT prove source verification, ownership safety, liquidity-lock claims, holder distribution, "
                    "tax behavior, or BootyVerse escrow/settlement functionality.")
         st.link_button("Open configured token on BaseScan", token["explorer_url"])
-    except ChainReadError as exc:
-        st.error(f"Base verification unavailable: {exc}")
-    st.error("Identity conflict: an older HYDRA dossier lists 0xedf077e768a1443cdeabc771ecb913c73c2949e8, "
-             "while the current launch page and verification kit identify 0x72fe72Bd95D98383bF13A48d3B4e6E9Cd260dE7a. "
-             "Do not treat these addresses as interchangeable.")
-    st.warning("The latest independent market listing retrieved for the current address marked source code unverified, "
-               "reported 7 holders, about $4 liquidity and about $1 of 24h volume. That listing may be stale; "
-               "refresh independent sources before any token interaction.")
+    except BootyBucksReadError as exc:
+        st.error(f"Booty Bucks Base read unavailable: {exc}")
+    st.info("Booty Bucks is an internal marketplace-credit/token reference and is separate from HYDRA TOKEN. "
+            "Do not combine their balances, addresses, supply, or market status.")
     st.caption("The supplied token source includes ERC-20 burn, permit/votes, mutable admin metadata, and cross-chain bridge mint/burn hooks. "
                "The separate distributor source describes vesting and allocation functions. Neither source alone proves deployment "
                "or that marketplace escrow and 5% settlement burns are live.")
 
+
 with pages[3]:
+    st.subheader("HYDRA TOKEN • Base Mainnet read-only verification")
+    st.caption("Existing project-supplied contract and pool references. No transaction signing or broadcasting is available.")
+    st.write("HYDRA contract:", settings.hydra_token_address)
+    st.write("Reported pool:", settings.hydra_pool_address)
+    if st.button("↻ Inspect HYDRA on Base", key="refresh_hydra"):
+        st.cache_data.clear()
+    @st.cache_data(ttl=45, show_spinner=False)
+    def load_hydra():
+        return inspect_hydra(settings.hydra_token_address, settings.hydra_pool_address)
+    try:
+        report = load_hydra()
+        a, b, c = st.columns(3)
+        a.metric("Base chain", "8453" if report["chain_id"] == 8453 else str(report["chain_id"]))
+        b.metric("Token deployed", "YES" if report["token_deployed"] else "NO")
+        c.metric("Reported pool deployed", "YES" if report["pool_deployed"] else "NO")
+        if report.get("name") is not None:
+            d, e, f = st.columns(3)
+            d.metric("Onchain name", report["name"])
+            e.metric("Onchain symbol", report["symbol"])
+            f.metric("Decimals", report["decimals"])
+            st.metric("Onchain total supply", report["total_supply"])
+        st.write("Pool contains configured HYDRA token:", report.get("pool_contains_hydra", "UNAVAILABLE"))
+        if report.get("pool_token0"):
+            st.write("Pool token0:", report["pool_token0"])
+            st.write("Pool token1:", report["pool_token1"])
+        if report.get("pool_fee_tier") is not None:
+            st.write("Pool fee tier:", report["pool_fee_tier"])
+        if report.get("pool_liquidity_raw") is not None:
+            st.write("Pool active liquidity (raw onchain units):", report["pool_liquidity_raw"])
+        st.write("Source verification:", "NOT CHECKED by this RPC inspection")
+        st.write("Inspection timestamp:", report["checked_at"])
+        st.link_button("Open HYDRA contract on BaseScan", report["explorer_url"])
+        st.link_button("Open reported pool on BaseScan", report["pool_explorer_url"])
+        if report["status"] == "READS_OK":
+            st.success("Read-only contract and pool identity checks returned expected data. This is not an audit or proof of safe liquidity.")
+        else:
+            st.warning("Review required. Do not promote this pool as verified or trade-ready.")
+        st.caption("This inspector reads chain ID, bytecode presence, ERC-20 metadata/supply and pool token identities. "
+                   "It does not verify source code, owner permissions, LP position ownership, reserves in USD, lockups, "
+                   "or successful buy/sell execution.")
+    except HydraReadError as exc:
+        st.error(f"HYDRA Base inspection unavailable: {exc}")
+        st.caption("Unavailable data is not treated as zero or as proof of non-deployment.")
+
+with pages[4]:
     st.subheader("ExpertBoard • governed agent registry")
     for agent in EXPERT_BOARD:
         with st.expander(agent.name):
@@ -138,7 +181,7 @@ with pages[3]:
     st.info("Agents can research, forecast, reconcile, review, and create approval-bound intents. "
             "They cannot independently sign or broadcast transactions.")
 
-with pages[4]:
+with pages[5]:
     st.subheader("BootyVerse internal ledger")
     st.caption("Internal credits are accounting units. They are not cash, deposits, or automatically the same as the on-chain token.")
     if entries:
@@ -146,7 +189,7 @@ with pages[4]:
     else:
         st.info("No ledger activity yet. No sample transactions have been fabricated.")
 
-with pages[5]:
+with pages[6]:
     st.subheader("Control plane")
     st.write("Environment:", settings.environment)
     st.write("AI provider enabled:", settings.ai_enabled)
