@@ -122,6 +122,73 @@ def _code_exists(rpcs: tuple[str, ...], address: str) -> bool:
     return bool(code and code != "0x")
 
 
+def inspect_dexscreener_pair(
+    pool_address: str,
+    token_address: str,
+) -> dict[str, Any]:
+    """Fetch public DEX Screener data for one exact Base pool; never submits transactions."""
+    pool = _address(pool_address, "pool address")
+    token = _address(token_address, "HYDRA token address")
+    url = f"https://api.dexscreener.com/latest/dex/pairs/base/{pool}"
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "HYDRA-Sentinel-ReadOnly/1.0"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=12) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:
+        raise ChainReadError(f"DEX Screener market data unavailable: {exc}") from exc
+    pairs = payload.get("pairs") if isinstance(payload, dict) else None
+    if not isinstance(pairs, list):
+        raise ChainReadError("DEX Screener returned an unexpected pair response.")
+    pair = next(
+        (
+            item for item in pairs
+            if isinstance(item, dict)
+            and str(item.get("chainId", "")).lower() == "base"
+            and str(item.get("pairAddress", "")).lower() == pool.lower()
+        ),
+        None,
+    )
+    if pair is None:
+        raise ChainReadError("The exact reported pool was not returned for Base.")
+    base = pair.get("baseToken") if isinstance(pair.get("baseToken"), dict) else {}
+    quote = pair.get("quoteToken") if isinstance(pair.get("quoteToken"), dict) else {}
+    base_address = str(base.get("address", ""))
+    quote_address = str(quote.get("address", ""))
+    token_is_base = base_address.lower() == token.lower()
+    token_is_quote = quote_address.lower() == token.lower()
+    if not token_is_base and not token_is_quote:
+        raise ChainReadError("Reported DEX pair does not contain the configured HYDRA token.")
+    liquidity = pair.get("liquidity") if isinstance(pair.get("liquidity"), dict) else {}
+    volume = pair.get("volume") if isinstance(pair.get("volume"), dict) else {}
+    txns = pair.get("txns") if isinstance(pair.get("txns"), dict) else {}
+    day = txns.get("h24") if isinstance(txns.get("h24"), dict) else {}
+    return {
+        "source": "DEX Screener public API",
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "chain_id": 8453,
+        "dex_id": str(pair.get("dexId", "Unavailable")),
+        "pair_address": pool,
+        "base_symbol": str(base.get("symbol", "Unknown")),
+        "base_address": base_address,
+        "quote_symbol": str(quote.get("symbol", "Unknown")),
+        "quote_address": quote_address,
+        "hydra_is_base": token_is_base,
+        "hydra_is_quote": token_is_quote,
+        "base_reserve": liquidity.get("base"),
+        "quote_reserve": liquidity.get("quote"),
+        "liquidity_usd_reported": liquidity.get("usd"),
+        "volume_24h_usd_reported": volume.get("h24"),
+        "buys_24h_reported": day.get("buys"),
+        "sells_24h_reported": day.get("sells"),
+        "price_usd_reported": pair.get("priceUsd"),
+        "pair_url": pair.get("url"),
+    }
+
+
 def inspect_hydra(
     token_address: str | None = None,
     pool_address: str | None = None,
@@ -199,6 +266,11 @@ def inspect_hydra(
             result["pool_metadata_status"] = f"UNAVAILABLE: {exc}"
     else:
         result["pool_contains_hydra"] = False
+
+    try:
+        result["market_data"] = inspect_dexscreener_pair(pool, token)
+    except ChainReadError as exc:
+        result["market_data_status"] = f"UNAVAILABLE: {exc}"
 
     result["status"] = (
         "READS_OK"
