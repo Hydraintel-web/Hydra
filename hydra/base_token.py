@@ -70,6 +70,8 @@ def _rpc(url: str, method: str, params: list[Any]) -> Any:
             payload = json.loads(response.read().decode("utf-8"))
     except Exception as exc:
         raise ChainReadError(f"Base RPC read failed: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ChainReadError("Base RPC returned a malformed JSON response.")
     if payload.get("error"):
         raise ChainReadError(f"Base RPC returned an error: {payload['error']}")
     return payload.get("result")
@@ -209,7 +211,11 @@ def inspect_hydra(
     )
     rpcs = configured or DEFAULT_RPCS
 
-    chain_id = int(_read(rpcs, "eth_chainId", []), 16)
+    chain_hex = _read(rpcs, "eth_chainId", [])
+    try:
+        chain_id = int(chain_hex, 16)
+    except (TypeError, ValueError) as exc:
+        raise ChainReadError("Base RPC did not return a valid chain ID.") from exc
     if chain_id != BASE_CHAIN_ID:
         raise ChainReadError(f"RPC chain ID is {chain_id}, expected Base {BASE_CHAIN_ID}.")
 
