@@ -132,7 +132,7 @@ def _bool(data: str, index: int = 0) -> bool:
 
 
 def _signed_word(data: str, bits: int = 24, index: int = 0) -> int:
-    value = _uint(data, index)
+    value = _uint(data, index) & ((1 << bits) - 1)
     sign_bit = 1 << (bits - 1)
     return value - (1 << bits) if value & sign_bit else value
 
