@@ -38,7 +38,7 @@ def mask_immutables(bytecode_hex: str, references: dict[str, list[dict[str, int]
             length = ref["length"]
             if length <= 0 or start < 0 or start + length > len(code):
                 raise VerificationError("Compiler immutable reference is outside deployed bytecode.")
-            code[start:start + length] = b"\\x00" * length
+            code[start:start + length] = b"\x00" * length
     return code.hex()
 
 
