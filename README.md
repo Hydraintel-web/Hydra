@@ -9,9 +9,9 @@ HYDRA is a modular financial-operations and agent-orchestration foundation for S
 - Top-10 two-hour momentum estimates with uncertainty bands, confidence scores, volume, observed returns, and order-flow context.
 - ExpertBoard registry covering orchestration, market intelligence, forecasting, technical analysis, trading research, portfolio, liquidity, risk, security, treasury, BootyVerse settlement, monetization, marketing, and audit.
 - Separate read-only Base RPC inspector for the existing HYDRA contract and reported pool, including chain ID, deployed bytecode, ERC-20 metadata/supply, source-specific admin/metadata getters, pool token balances, Uniswap V3 slot0/current tick, fee tier, and active liquidity.
-- Recovered project-supplied Solidity source and original Standard JSON compiler input archived under `contracts/`; explicitly not claimed as matched to deployed bytecode.
+- Recovered project-supplied Solidity source and original Standard JSON compiler input archived under `contracts/`; corrected CI confirms a non-immutable executable runtime match, while immutable-value/deployment reconciliation and BaseScan verification remain open.
 - Separate Booty Bucks and HYDRA addresses/configuration; their balances and identities are never combined.
-- Zero-capital launch documentation, Base grant application draft, sponsor outreach, LP partner proposal, public risk disclosures, and a static project landing page.
+- Zero-capital launch documentation, Base grant application draft, sponsor outreach, LP partner proposal, public risk disclosures, a MetaMask realisable-value/safe-exit runbook, and a static project landing page.
 - A dedicated MetaMask Agent Wallet DEX-discovery plugin integration under integrations/metamask-agent-wallet; it is read-only and does not submit trades.
 - SQLite internal ledger with decimal-safe amounts and idempotency protection.
 - Explicit separation between internal Booty Bucks credits and the on-chain token.
