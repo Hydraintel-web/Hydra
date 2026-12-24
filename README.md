@@ -15,7 +15,7 @@ HYDRA is a modular financial-operations and agent-orchestration foundation for S
 - SQLite internal ledger with decimal-safe amounts and idempotency protection.
 - Explicit separation between internal Booty Bucks credits and the on-chain token.
 - Default-deny transaction posture. Wallet signing and transaction broadcasting are not implemented.
-- Docker deployment and GitHub Actions quality pipeline.
+- Docker deployment and GitHub Actions quality pipeline, including a separate TypeScript build workflow for the MetaMask plugin.
 
 ## Forecast limitations
 
@@ -23,7 +23,7 @@ The current forecast is momentum-heuristic-v1, not a trained or independently va
 
 ## Quick start
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 or newer. Windows 11 setup instructions are in `docs/windows-setup.md`; run `scripts/setup-windows.ps1` and then `scripts/run-windows.ps1`.
 
     python -m venv .venv
     # Windows PowerShell: .venv\\Scripts\\Activate.ps1
@@ -77,6 +77,7 @@ Only public market-data and read-only RPC calls are used by these new adapters. 
 - Current market snapshot and liquidity asymmetry warning: `docs/current-market-snapshot-2026-12-23.md`
 - Static public landing page: `site/index.html`
 - MetaMask Agent Wallet market discovery integration: `integrations/metamask-agent-wallet/`
+- Windows 11 setup guide and PowerShell scripts: `docs/windows-setup.md`, `scripts/setup-windows.ps1`, and `scripts/run-windows.ps1`
 
 All grant, sponsor, and LP materials are drafts, not submitted applications or secured commitments. The public landing page labels the existing contract as project-supplied pending independent verification.
 
