@@ -9,6 +9,7 @@ from hydra.base_token import (
     _abi_string,
     _address,
     _uint,
+    _signed_word,
 )
 
 
@@ -38,3 +39,13 @@ def test_string_decodes_dynamic_abi_value():
 def test_string_decodes_bytes32_value():
     encoded = "0x" + (b"HYDRA" + b"\x00" * 27).hex()
     assert _abi_string(encoded) == "HYDRA"
+
+
+
+def test_signed_int24_decodes_negative_abi_word():
+    encoded = "0x" + ((1 << 256) - 1).to_bytes(32, "big").hex()
+    assert _signed_word(encoded, 24) == -1
+
+
+def test_signed_int24_decodes_positive_abi_word():
+    assert _signed_word("0x" + f"{123456:064x}", 24) == 123456
