@@ -247,10 +247,10 @@ def main() -> int:
         expected_bytes = bytes.fromhex(patched)
         actual_bytes = bytes.fromhex(actual)
         first = next(
-            (i for i, (left, right) in enumerate(zip(expected_bytes, actual_bytes)) if left != right),
+            (i for i, (left, right) in enumerate(zip(expected_bytes, actual_bytes, strict=False)) if left != right),
             min(len(expected_bytes), len(actual_bytes)),
         )
-        differing = sum(left != right for left, right in zip(expected_bytes, actual_bytes))
+        differing = sum(left != right for left, right in zip(expected_bytes, actual_bytes, strict=False))
         print(f"First differing byte offset: {first}")
         print(f"Differing byte positions: {differing}")
         print(f"Expected byte at first difference: {expected_bytes[first:first + 16].hex()}")
@@ -274,7 +274,7 @@ def main() -> int:
             print("Do not claim exact source verification until metadata/compiler settings are reconciled.")
         else:
             core_first = next(
-                (i for i, (left, right) in enumerate(zip(expected_core, actual_core)) if left != right),
+                (i for i, (left, right) in enumerate(zip(expected_core, actual_core, strict=False)) if left != right),
                 min(len(expected_core), len(actual_core)),
             )
             print(f"First executable-code difference offset: {core_first}")
