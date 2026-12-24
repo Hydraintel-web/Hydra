@@ -25,6 +25,12 @@ Users and ecosystem teams need clearer ways to distinguish verified contract fac
 
 The connected repository contains a Streamlit command center, read-only market research adapters, a SQLite ledger, an ExpertBoard registry, and default-deny transaction policy. This application draft must be updated with a reproducible build, CI result, screenshots, public deployment URL, and independently verified Base chain report before submission.
 
+## Current program status (checked 2026-12-23)
+
+Base's official Builders page currently says Builder Grants Season 3 is coming soon, with up to $5,000 per team, and lists agent commerce/x402 and token launchpads/new asset creation among focus areas. The page also says Builder Codes are the first step toward grant eligibility because they attribute app activity. Do not state that Season 3 is open or submit to a closed form. Re-check the official page before applying: https://www.base.org/builders. The broader funding directory is https://base.eco/funding.
+
+The current project is not yet evidenced as a live, used Base app with attributable transactions. Prioritize shipping the read-only product, integrate Builder Codes only after reviewing their current implementation and privacy/analytics implications, and collect real usage evidence. A grant is not a near-term cash guarantee.
+
 ## Requested support
 
 Request non-dilutive ecosystem support and technical mentorship. Set the exact amount only after checking current program rules and preparing an itemized milestone budget. Do not copy a historic maximum grant figure into an application as if it were an entitlement.
