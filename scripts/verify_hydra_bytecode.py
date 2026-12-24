@@ -51,6 +51,51 @@ def patch_immutables(bytecode_hex: str, references: dict[str, list[dict[str, int
     return code.hex()
 
 
+def decode_abi_string(value: str) -> str:
+    raw = bytes.fromhex(value.removeprefix("0x"))
+    if len(raw) == 32:
+        return raw.rstrip(b"\\x00").decode("utf-8", errors="replace")
+    if len(raw) < 64:
+        raise VerificationError("Contract returned malformed string ABI data.")
+    offset = int.from_bytes(raw[:32], "big")
+    if offset + 32 > len(raw):
+        raise VerificationError("Contract returned an invalid string offset.")
+    length = int.from_bytes(raw[offset:offset + 32], "big")
+    end = offset + 32 + length
+    if end > len(raw):
+        raise VerificationError("Contract returned truncated string ABI data.")
+    return raw[offset + 32:end].decode("utf-8")
+
+
+def encode_constructor_args(
+    name: str,
+    symbol: str,
+    treasury: str,
+    image: str,
+    metadata: str,
+    context: str,
+) -> str:
+    """ABI-encode HydraToken(string,string,address,string,string,string)."""
+    if not treasury.startswith("0x") or len(treasury) != 42:
+        raise VerificationError("Invalid constructor treasury address.")
+    address_bytes = bytes.fromhex(treasury[2:])
+    values = [name, symbol, image, metadata, context]
+    head = []
+    tail = bytearray()
+    head_size = 6 * 32
+    for index in range(6):
+        if index == 2:
+            head.append(address_bytes.rjust(32, b"\\x00"))
+            continue
+        value = values[index if index < 2 else index - 1].encode("utf-8")
+        offset = head_size + len(tail)
+        head.append(offset.to_bytes(32, "big"))
+        tail.extend(len(value).to_bytes(32, "big"))
+        tail.extend(value)
+        tail.extend(b"\\x00" * ((32 - len(value) % 32) % 32))
+    return "0x" + (b"".join(head) + bytes(tail)).hex()
+
+
 def rpc(url: str, method: str, params: list[Any]) -> Any:
     parsed = urllib.parse.urlsplit(url)
     if (
@@ -148,6 +193,29 @@ def main() -> int:
         raise VerificationError("Existing contract did not return a valid originalAdmin() ABI word.")
     original_admin = "0x" + original_admin_result[-40:]
 
+    # Reconstruct the original constructor arguments from the contract's own getters.
+    getter_selectors = {
+        "name": "0x06fdde03",
+        "symbol": "0x95d89b41",
+        "image": "0xaba83150",
+        "metadata": "0x392f37e9",
+        "context": "0xd0496d6a",
+    }
+    getter_values = {}
+    for key, selector in getter_selectors.items():
+        raw_value = read_rpc("eth_call", [{"to": TOKEN, "data": selector}, "latest"])
+        if not isinstance(raw_value, str):
+            raise VerificationError(f"{key}() returned malformed ABI data.")
+        getter_values[key] = decode_abi_string(raw_value)
+    constructor_args = encode_constructor_args(
+        getter_values["name"],
+        getter_values["symbol"],
+        original_admin,
+        getter_values["image"],
+        getter_values["metadata"],
+        getter_values["context"],
+    )
+
     output = compile_standard_json(input_path)
     artifact = output.get("contracts", {}).get("src/HydraToken.sol", {}).get("HydraToken")
     if not artifact:
@@ -166,6 +234,7 @@ def main() -> int:
     print(f"Network: Base ({chain_id})")
     print(f"Token: {TOKEN}")
     print(f"Original admin read from chain: {original_admin}")
+    print(f"Recovered constructor arguments (ABI hex): {constructor_args}")
     print(f"Expected runtime bytes: {len(patched) // 2}")
     print(f"Actual runtime bytes: {len(actual) // 2}")
     if patched.lower() != actual:
