@@ -138,11 +138,17 @@ def read_rpc(method: str, params: list[Any]) -> Any:
 
 def compile_standard_json(input_path: Path) -> dict[str, Any]:
     standard = json.loads(input_path.read_text(encoding="utf-8"))
-    selection = standard.setdefault("settings", {}).setdefault("outputSelection", {})
-    contracts = selection.setdefault("*", {})
-    outputs = contracts.setdefault("*", [])
-    if "evm.deployedBytecode.immutableReferences" not in outputs:
-        outputs.append("evm.deployedBytecode.immutableReferences")
+    # Emit only the target contract artifact. The original wildcard output
+    # selection serializes every vendored OpenZeppelin artifact and can exceed
+    # solcjs stdout limits without adding anything to this comparison.
+    standard.setdefault("settings", {})["outputSelection"] = {
+        "src/HydraToken.sol": {
+            "HydraToken": [
+                "evm.deployedBytecode.object",
+                "evm.deployedBytecode.immutableReferences",
+            ]
+        }
+    }
     command = ["npx", "--yes", "solc@0.8.24", "--standard-json"]
     # solcjs uses readFileSync(0); a regular file avoids intermittent EAGAIN
     # errors seen when Node reads a large Standard JSON document from a pipe.
