@@ -187,9 +187,31 @@ def main() -> int:
     if chain_id != BASE_CHAIN_ID:
         raise VerificationError(f"RPC chain ID {chain_id} is not Base Mainnet ({BASE_CHAIN_ID}).")
 
-    onchain_code = read_rpc("eth_getCode", [TOKEN, "latest"])
+    implementation_slot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
+    beacon_slot = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50"
+    implementation_word = read_rpc("eth_getStorageAt", [TOKEN, implementation_slot, "latest"])
+    beacon_word = read_rpc("eth_getStorageAt", [TOKEN, beacon_slot, "latest"])
+    implementation = "0x" + implementation_word[-40:]
+    beacon = "0x" + beacon_word[-40:]
+    code_address = TOKEN
+    if int(implementation, 16) != 0:
+        code_address = implementation
+    elif int(beacon, 16) != 0:
+        beacon_implementation = read_rpc(
+            "eth_call",
+            [{"to": beacon, "data": "0x5c60da1b"}, "latest"],
+        )
+        if not isinstance(beacon_implementation, str) or len(beacon_implementation) < 66:
+            raise VerificationError("EIP-1967 beacon did not return a valid implementation address.")
+        code_address = "0x" + beacon_implementation[-40:]
+
+    print(f"EIP-1967 implementation: {implementation}")
+    print(f"EIP-1967 beacon: {beacon}")
+    print(f"Runtime bytecode address compared: {code_address}")
+
+    onchain_code = read_rpc("eth_getCode", [code_address, "latest"])
     if not isinstance(onchain_code, str) or onchain_code in ("0x", "0x0"):
-        raise VerificationError("No deployed runtime bytecode found at the existing HYDRA address.")
+        raise VerificationError("No deployed runtime bytecode found at the existing HYDRA implementation address.")
 
     original_admin_result = read_rpc(
         "eth_call",
