@@ -160,20 +160,20 @@ with pages[3]:
         elif report.get("proxy_slot_status"):
             st.warning(report["proxy_slot_status"])
         if report.get("max_supply") is not None:
-            st.write("Source-declared MAX_SUPPLY:", report["max_supply"])
-            st.write("Admin:", report.get("admin", "Unavailable"))
-            st.write("Original admin:", report.get("original_admin", "Unavailable"))
+            st.write("MAX_SUPPLY() selector result:", report["max_supply"])
+            st.write("admin() selector result (semantics unverified):", report.get("admin", "Unavailable"))
+            st.write("originalAdmin() selector result (semantics unverified):", report.get("original_admin", "Unavailable"))
             st.write("Admin balance (raw units):", report.get("current_admin_balance_raw", "Unavailable"))
             st.write("Original admin balance (raw units):", report.get("original_admin_balance_raw", "Unavailable"))
-            st.write("Metadata locked:", report.get("metadata_locked", "Unavailable"))
-            st.write("Contract isVerified() flag:", report.get("is_verified_flag", "Unavailable"))
-            st.warning("The recovered source sets isVerified() to true in the constructor. This is a project-controlled flag, NOT BaseScan source verification or an independent audit.")
+            st.write("isMetadataLocked() selector result:", report.get("metadata_locked", "Unavailable"))
+            st.write("isVerified() selector result:", report.get("is_verified_flag", "Unavailable"))
+            st.warning("These selectors come from the recovered project source, which currently FAILS executable-bytecode comparison against the deployed contract. Treat all returned values as raw selector responses, not verified semantics. isVerified() is not BaseScan source verification.")
             if report.get("image_url"):
-                st.write("Onchain image URL:", report["image_url"])
+                st.write("imageUrl() selector result:", report["image_url"])
             if report.get("metadata_uri"):
-                st.write("Onchain metadata:", report["metadata_uri"])
+                st.write("metadata() selector result:", report["metadata_uri"])
             if report.get("context"):
-                st.write("Onchain context:", report["context"])
+                st.write("context() selector result:", report["context"])
         elif report.get("source_getters_status"):
             st.warning("Project-specific source getters unavailable: " + report["source_getters_status"])
         if report.get("pool_liquidity_raw") is not None:
@@ -204,7 +204,8 @@ with pages[3]:
                        "Inspect the paired-asset reserve and actual trade impact separately.")
         elif report.get("market_data_status"):
             st.warning(report["market_data_status"])
-        st.write("Source verification:", "NOT CHECKED by this RPC inspection")
+        st.write("Recovered source match:", "MISMATCH DETECTED by automated executable-bytecode comparison")
+        st.write("BaseScan source verification:", "NOT VERIFIED")
         st.write("Inspection timestamp:", report["checked_at"])
         st.link_button("Open HYDRA contract on BaseScan", report["explorer_url"])
         st.link_button("Open reported pool on BaseScan", report["pool_explorer_url"])
