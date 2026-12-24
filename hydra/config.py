@@ -19,6 +19,14 @@ class Settings:
         "HYDRA_BOOTYBUCKS_ADDRESS",
         "0x72fe72Bd95D98383bF13A48d3B4e6E9Cd260dE7a",
     )
+    hydra_token_address: str = os.getenv(
+        "HYDRA_TOKEN_ADDRESS",
+        "0x315d11bfb5595f6b1BEA50fF78d0AD6998263d91",
+    )
+    hydra_pool_address: str = os.getenv(
+        "HYDRA_POOL_ADDRESS",
+        "0xa4785b0053f9967f78745d359f12df6915fffe33",
+    )
     base_rpc_urls: tuple[str, ...] = tuple(
         value.strip()
         for value in os.getenv("HYDRA_BASE_RPC_URLS", "").split(",")
