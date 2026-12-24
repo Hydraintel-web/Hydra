@@ -19,6 +19,7 @@ At the time the DEX Screener page was checked on 2026-12-23, it displayed approx
 - Approximately $121,000 headline liquidity.
 - Zero 24-hour transactions and zero 24-hour volume in the page's current snapshot.
 - One Go+ security issue indicator; third-party security indicators are not audits and may be incomplete.
+- A separate third-party token page reported source code as not published and total supply as not reported. These are third-party indexer observations, not a direct BaseScan verification result; confirm directly on BaseScan before making a definitive claim.
 
 A separate GeckoTerminal snapshot reported three buys, zero sells, and less than $1 of 24-hour volume. Provider snapshots can differ by observation time and indexing methodology.
 
@@ -40,7 +41,7 @@ This snapshot does not establish:
 2. Read the pool's current slot0 tick and active liquidity.
 3. Inspect the Uniswap V3 position NFT(s), owner(s), range(s), and liquidity amounts.
 4. Reconcile position amounts with actual token balances and the pool's current tick.
-5. Confirm the HYDRA token source verification status on BaseScan.
+5. Confirm the HYDRA token source verification status directly on BaseScan; a third-party token index currently reports source code as not published and total supply as not reported.
 6. Inspect all token admin, mint, pause, blacklist, fee, proxy, bridge, and ownership permissions.
 7. Obtain a fresh, independently calculated quote for meaningful sell sizes before describing the pool as trade-ready.
 8. Do not add liquidity or promote public trading until the above checks and legal review are complete.
