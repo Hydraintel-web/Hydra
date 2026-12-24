@@ -54,3 +54,25 @@ This snapshot does not establish:
 - BaseScan pool page: https://basescan.org/address/0xa4785b0053f9967f78745d359f12df6915fffe33
 
 Market data is dynamic. Re-check before publishing or making any liquidity decision.
+
+
+## Additional independent indexer observation
+
+A separate Dexonomics token page for this same pair was checked on 2026-12-23. It reported:
+- Price approximately $0.001626.
+- Headline pool liquidity approximately $128.7K.
+- Approximately $1 in 24-hour volume across 3 buys and 0 sells.
+- Holder count 0.
+- Total supply and decimals not reported.
+- Contract source published: No.
+- Deployer: 0xc523a424f07f5ca3A96238b88142047f927607Fa.
+
+The deployer address matches the treasury vault address printed in the project's previously supplied public launch HTML. This is an address-label match only; it does not establish that the current onchain admin equals the deployer or treasury.
+
+These observations reinforce the launch blockers:
+- Zero reported holders and missing supply/decimals indicate token indexing/metadata is not in a state suitable for confident public promotion.
+- Zero sells in the observed 24-hour window is not evidence that sell execution succeeds. A successful buy and sell transaction must be independently demonstrated.
+- The large headline liquidity value must not be treated as usable exit depth while the quote-side reserve remains extremely small in the separate reserve observation.
+- The aggregator's "source published: No" is a third-party observation. Confirm source verification directly on BaseScan.
+
+Source: https://www.dexonomics.io/base/hydra/0xa4785b0053f9967f78745d359f12df6915fffe33
