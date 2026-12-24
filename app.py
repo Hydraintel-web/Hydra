@@ -152,6 +152,13 @@ with pages[3]:
             st.write("Pool token1:", report["pool_token1"])
         if report.get("pool_fee_tier") is not None:
             st.write("Pool fee tier:", report["pool_fee_tier"])
+        if report.get("eip1967_proxy_detected") is not None:
+            st.write("EIP-1967 proxy/beacon detected:", report["eip1967_proxy_detected"])
+            st.write("EIP-1967 implementation:", report.get("eip1967_implementation"))
+            st.write("EIP-1967 beacon:", report.get("eip1967_beacon"))
+            st.caption("A zero EIP-1967 slot does not rule out every nonstandard proxy pattern.")
+        elif report.get("proxy_slot_status"):
+            st.warning(report["proxy_slot_status"])
         if report.get("max_supply") is not None:
             st.write("Source-declared MAX_SUPPLY:", report["max_supply"])
             st.write("Admin:", report.get("admin", "Unavailable"))
