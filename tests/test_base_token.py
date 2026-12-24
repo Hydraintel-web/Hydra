@@ -8,8 +8,8 @@ from hydra.base_token import (
     ChainReadError,
     _abi_string,
     _address,
-    _uint,
     _signed_word,
+    _uint,
 )
 
 
