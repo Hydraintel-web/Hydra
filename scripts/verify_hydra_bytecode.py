@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Read-only source-to-runtime-bytecode comparison for the existing HYDRA token.
+
+This script never signs, simulates, approves, or broadcasts transactions.
+It compiles the archived Standard JSON input and compares the expected deployed
+runtime bytecode against eth_getCode after patching Solidity immutable references
+with the onchain originalAdmin() value.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+BASE_CHAIN_ID = 8453
+TOKEN = "0x315d11bfb5595f6b1BEA50fF78d0AD6998263d91"
+DEFAULT_RPCS = ("https://mainnet.base.org", "https://base-rpc.publicnode.com")
+ALLOWED_HOSTS = {"mainnet.base.org", "base-rpc.publicnode.com"}
+ORIGINAL_ADMIN_SELECTOR = "0x1c7b2ff4"
+
+
+class VerificationError(RuntimeError):
+    pass
+
+
+def patch_immutables(bytecode_hex: str, references: dict[str, list[dict[str, int]]], value: str) -> str:
+    """Patch compiler immutable-reference ranges with a 20-byte onchain address."""
+    if not value.startswith("0x") or len(value) != 42:
+        raise VerificationError("originalAdmin() returned an invalid address.")
+    address_bytes = bytes.fromhex(value[2:])
+    code = bytearray.fromhex(bytecode_hex.removeprefix("0x"))
+    for ranges in references.values():
+        for ref in ranges:
+            start = ref["start"]
+            length = ref["length"]
+            if length == 32:
+                replacement = address_bytes.rjust(32, b"\x00")
+            elif length == 20:
+                replacement = address_bytes
+            else:
+                raise VerificationError(f"Unsupported immutable reference length: {length}")
+            if start < 0 or start + length > len(code):
+                raise VerificationError("Compiler immutable reference is outside deployed bytecode.")
+            code[start:start + length] = replacement
+    return code.hex()
+
+
+def rpc(url: str, method: str, params: list[Any]) -> Any:
+    parsed = urllib.parse.urlsplit(url)
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in ALLOWED_HOSTS
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise VerificationError("RPC URL is not an approved public Base endpoint.")
+    payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    request = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        result = json.loads(response.read().decode())
+    if not isinstance(result, dict) or result.get("error") or "result" not in result:
+        raise VerificationError(f"RPC call {method} failed: {result.get('error') if isinstance(result, dict) else 'malformed response'}")
+    return result["result"]
+
+
+def read_rpc(method: str, params: list[Any]) -> Any:
+    configured = tuple(
+        item.strip()
+        for item in os.getenv("HYDRA_BASE_RPC_URLS", "").split(",")
+        if item.strip()
+    )
+    errors = []
+    for url in configured or DEFAULT_RPCS:
+        try:
+            return rpc(url, method, params)
+        except Exception as exc:
+            errors.append(str(exc))
+    raise VerificationError("; ".join(errors))
+
+
+def compile_standard_json(input_path: Path) -> dict[str, Any]:
+    standard = json.loads(input_path.read_text(encoding="utf-8"))
+    selection = standard.setdefault("settings", {}).setdefault("outputSelection", {})
+    contracts = selection.setdefault("*", {})
+    outputs = contracts.setdefault("*", [])
+    if "evm.deployedBytecode.immutableReferences" not in outputs:
+        outputs.append("evm.deployedBytecode.immutableReferences")
+    command = ["npx", "--yes", "solc@0.8.24", "--standard-json"]
+    proc = subprocess.run(
+        command,
+        input=json.dumps(standard),
+        text=True,
+        capture_output=True,
+        timeout=300,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise VerificationError(f"solc failed: {proc.stderr[-4000:]}")
+    start = proc.stdout.find("{")
+    if start < 0:
+        raise VerificationError(f"solc returned no JSON output: {proc.stdout[-2000:]}")
+    output = json.loads(proc.stdout[start:])
+    errors = [
+        item for item in output.get("errors", [])
+        if item.get("severity") == "error"
+    ]
+    if errors:
+        raise VerificationError("\n".join(item.get("formattedMessage", str(item)) for item in errors))
+    return output
+
+
+def main() -> int:
+    input_path = Path("contracts/verification/HYDRA_STANDARD_JSON_INPUT.json")
+    if not input_path.is_file():
+        raise VerificationError(f"Missing compiler input: {input_path}")
+
+    chain_id = int(read_rpc("eth_chainId", []), 16)
+    if chain_id != BASE_CHAIN_ID:
+        raise VerificationError(f"RPC chain ID {chain_id} is not Base Mainnet ({BASE_CHAIN_ID}).")
+
+    onchain_code = read_rpc("eth_getCode", [TOKEN, "latest"])
+    if not isinstance(onchain_code, str) or onchain_code in ("0x", "0x0"):
+        raise VerificationError("No deployed runtime bytecode found at the existing HYDRA address.")
+
+    original_admin_result = read_rpc(
+        "eth_call",
+        [{"to": TOKEN, "data": ORIGINAL_ADMIN_SELECTOR}, "latest"],
+    )
+    if not isinstance(original_admin_result, str) or len(original_admin_result) < 66:
+        raise VerificationError("Existing contract did not return a valid originalAdmin() ABI word.")
+    original_admin = "0x" + original_admin_result[-40:]
+
+    output = compile_standard_json(input_path)
+    artifact = output.get("contracts", {}).get("src/HydraToken.sol", {}).get("HydraToken")
+    if not artifact:
+        raise VerificationError("Compiler output does not contain src/HydraToken.sol:HydraToken.")
+    deployed = artifact.get("evm", {}).get("deployedBytecode", {})
+    expected = deployed.get("object", "")
+    if not expected:
+        raise VerificationError("Compiler did not produce deployed runtime bytecode.")
+    patched = patch_immutables(
+        expected,
+        deployed.get("immutableReferences", {}),
+        original_admin,
+    )
+    actual = onchain_code.removeprefix("0x").lower()
+
+    print(f"Network: Base ({chain_id})")
+    print(f"Token: {TOKEN}")
+    print(f"Original admin read from chain: {original_admin}")
+    print(f"Expected runtime bytes: {len(patched) // 2}")
+    print(f"Actual runtime bytes: {len(actual) // 2}")
+    if patched.lower() != actual:
+        print("RESULT: BYTECODE MISMATCH. Do not submit the archived source as verified.")
+        return 2
+    print("RESULT: EXACT RUNTIME BYTECODE MATCH after immutable substitution.")
+    print("This proves source/compiler equivalence for runtime bytecode; it is not a security audit.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (VerificationError, OSError, ValueError, json.JSONDecodeError, subprocess.SubprocessError) as exc:
+        print(f"VERIFICATION UNAVAILABLE: {exc}", file=sys.stderr)
+        raise SystemExit(1)
