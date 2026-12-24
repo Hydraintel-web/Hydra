@@ -87,7 +87,7 @@ The verifier has been corrected to mask only the immutable-reference byte ranges
 
 The same earlier run read the standard EIP-1967 implementation and beacon storage slots as zero. No standard EIP-1967 proxy or beacon was detected. This is evidence against the common upgradeable-proxy pattern, but it does not rule out every custom proxy or other upgrade mechanism. Until a different upgrade path is positively identified, do not promise an in-place logic repair.
 
-The corrected CI verifier is read-only. It does not sign, approve, simulate, or broadcast transactions. A mismatch or RPC/compiler failure blocks the check and is not treated as successful verification.
+The corrected CI verifier is read-only. It does not sign, approve, simulate, or broadcast transactions. Its current result is a non-immutable executable runtime mismatch; BaseScan source verification remains unverified.
 
 ## Pool warning
 
