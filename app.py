@@ -4,8 +4,7 @@ from __future__ import annotations
 import streamlit as st
 
 from hydra.agents import EXPERT_BOARD
-from hydra.base_token import ChainReadError as HydraReadError, inspect_hydra
-from hydra.bootybucks import ChainReadError as BootyBucksReadError, inspect_bootybucks
+from hydra import base_token, bootybucks
 from hydra.config import settings
 from hydra.forecast import MODEL_VERSION, get_top_forecasts
 from hydra.ledger import Ledger
@@ -101,7 +100,7 @@ with pages[2]:
         st.cache_data.clear()
     @st.cache_data(ttl=60, show_spinner=False)
     def load_booty():
-        return inspect_bootybucks(settings.booty_bucks_address)
+        return bootybucks.inspect_bootybucks(settings.booty_bucks_address)
     try:
         token = load_booty()
         x, y, z = st.columns(3)
@@ -117,7 +116,7 @@ with pages[2]:
                    "They do NOT prove source verification, ownership safety, liquidity-lock claims, holder distribution, "
                    "tax behavior, or BootyVerse escrow/settlement functionality.")
         st.link_button("Open configured token on BaseScan", token["explorer_url"])
-    except BootyBucksReadError as exc:
+    except bootybucks.ChainReadError as exc:
         st.error(f"Booty Bucks Base read unavailable: {exc}")
     st.info("Booty Bucks is an internal marketplace-credit/token reference and is separate from HYDRA TOKEN. "
             "Do not combine their balances, addresses, supply, or market status.")
@@ -134,7 +133,7 @@ with pages[3]:
         st.cache_data.clear()
     @st.cache_data(ttl=45, show_spinner=False)
     def load_hydra():
-        return inspect_hydra(settings.hydra_token_address, settings.hydra_pool_address)
+        return base_token.inspect_hydra(settings.hydra_token_address, settings.hydra_pool_address)
     try:
         report = load_hydra()
         a, b, c = st.columns(3)
@@ -184,7 +183,7 @@ with pages[3]:
         st.caption("This inspector reads chain ID, bytecode presence, ERC-20 metadata/supply and pool token identities. "
                    "It does not verify source code, owner permissions, LP position ownership, reserves in USD, lockups, "
                    "or successful buy/sell execution.")
-    except HydraReadError as exc:
+    except base_token.ChainReadError as exc:
         st.error(f"HYDRA Base inspection unavailable: {exc}")
         st.caption("Unavailable data is not treated as zero or as proof of non-deployment.")
 
