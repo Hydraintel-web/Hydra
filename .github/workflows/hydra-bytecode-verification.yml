@@ -1,0 +1,39 @@
+name: HYDRA Existing Token Bytecode Verification
+
+on:
+  push:
+    branches:
+      - "feat/**"
+    paths:
+      - "contracts/verification/**"
+      - "contracts/reference/**"
+      - "scripts/verify_hydra_bytecode.py"
+      - ".github/workflows/hydra-bytecode-verification.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "contracts/verification/**"
+      - "contracts/reference/**"
+      - "scripts/verify_hydra_bytecode.py"
+      - ".github/workflows/hydra-bytecode-verification.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-existing-token:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22.18"
+      - name: Verify existing HYDRA runtime bytecode
+        run: python scripts/verify_hydra_bytecode.py
