@@ -77,6 +77,8 @@ The HYDRA dashboard now attempts to read:
 
 The inspector is read-only. A successful getter call does not prove source/bytecode equivalence, source verification, LP NFT ownership, liquidity lock, or executable exit depth.
 
+A new CI verifier compiles the archived Standard JSON input with solc 0.8.24, reads the deployed runtime bytecode and originalAdmin() value from Base RPC, patches compiler immutable-reference ranges, and compares the resulting runtime bytecode. A match is required before source verification can be responsibly submitted. A mismatch or RPC/compiler failure blocks the check and is not treated as a successful verification.
+
 ## Pool warning
 
 The dated market snapshot records a highly one-sided third-party reserve observation: the displayed HYDRA-side USD value was large while the WETH-side amount was around one dollar. This makes the headline liquidity figure unsuitable as a claim about available sell depth. Refresh current chain data and inspect the Uniswap V3 LP position NFT(s), ranges, owners, and current-tick liquidity before any liquidity or public-trading claims.
