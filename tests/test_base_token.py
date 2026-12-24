@@ -67,3 +67,14 @@ def test_patch_immutables_rejects_invalid_reference_length():
 
     with pytest.raises(VerificationError):
         patch_immutables("11" * 64, {"42": [{"start": 0, "length": 12}]}, "0x" + "ab" * 20)
+
+
+
+def test_constructor_argument_encoder_handles_dynamic_strings_and_address():
+    from scripts.verify_hydra_bytecode import encode_constructor_args
+
+    encoded = encode_constructor_args("HYDRA TOKEN", "HYDRA", "0x" + "ab" * 20, "ipfs://img", "ipfs://meta", "base")
+    assert encoded.startswith("0x")
+    raw = bytes.fromhex(encoded[2:])
+    assert len(raw) % 32 == 0
+    assert raw[64:96] == bytes.fromhex("00" * 12 + "ab" * 20)
