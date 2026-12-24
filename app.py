@@ -4,8 +4,8 @@ from __future__ import annotations
 import streamlit as st
 
 from hydra.agents import EXPERT_BOARD
-from hydra.bootybucks import ChainReadError as BootyBucksReadError, inspect_bootybucks
 from hydra.base_token import ChainReadError as HydraReadError, inspect_hydra
+from hydra.bootybucks import ChainReadError as BootyBucksReadError, inspect_bootybucks
 from hydra.config import settings
 from hydra.forecast import MODEL_VERSION, get_top_forecasts
 from hydra.ledger import Ledger
@@ -121,9 +121,8 @@ with pages[2]:
         st.error(f"Booty Bucks Base read unavailable: {exc}")
     st.info("Booty Bucks is an internal marketplace-credit/token reference and is separate from HYDRA TOKEN. "
             "Do not combine their balances, addresses, supply, or market status.")
-    st.caption("The supplied token source includes ERC-20 burn, permit/votes, mutable admin metadata, and cross-chain bridge mint/burn hooks. "
-               "The separate distributor source describes vesting and allocation functions. Neither source alone proves deployment "
-               "or that marketplace escrow and 5% settlement burns are live.")
+    st.caption("The internal Booty Bucks ledger and this separate onchain token reference are distinct. "
+               "This dashboard does not assert that BootyVerse escrow, settlement, or burn features are live.")
 
 
 with pages[3]:
