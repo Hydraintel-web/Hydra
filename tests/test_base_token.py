@@ -52,22 +52,25 @@ def test_signed_int24_decodes_positive_abi_word():
 
 
 
-def test_patch_immutables_replaces_address_reference():
-    from scripts.verify_hydra_bytecode import patch_immutables
+def test_mask_immutables_masks_each_compiler_reference_range():
+    from scripts.verify_hydra_bytecode import mask_immutables
 
     code = "11" * 64
-    refs = {"42": [{"start": 0, "length": 32}]}
-    admin = "0x" + "ab" * 20
-    patched = patch_immutables(code, refs, admin)
-    assert patched == ("00" * 12) + ("ab" * 20) + ("11" * 32)
+    refs = {
+        "42": [{"start": 0, "length": 32}],
+        "77": [{"start": 48, "length": 16}],
+    }
+    masked = mask_immutables(code, refs)
+    assert masked[:64] == "00" * 32
+    assert masked[64:96] == "11" * 16 + "00" * 16
+    assert masked[96:] == "11" * 16
 
 
-def test_patch_immutables_rejects_invalid_reference_length():
-    from scripts.verify_hydra_bytecode import VerificationError, patch_immutables
+def test_mask_immutables_rejects_out_of_range_reference():
+    from scripts.verify_hydra_bytecode import VerificationError, mask_immutables
 
     with pytest.raises(VerificationError):
-        patch_immutables("11" * 64, {"42": [{"start": 0, "length": 12}]}, "0x" + "ab" * 20)
-
+        mask_immutables("11" * 64, {"42": [{"start": 60, "length": 8}]})
 
 
 def test_constructor_argument_encoder_handles_dynamic_strings_and_address():
