@@ -54,7 +54,7 @@ def patch_immutables(bytecode_hex: str, references: dict[str, list[dict[str, int
 def decode_abi_string(value: str) -> str:
     raw = bytes.fromhex(value.removeprefix("0x"))
     if len(raw) == 32:
-        return raw.rstrip(b"\\x00").decode("utf-8", errors="replace")
+        return raw.rstrip(b"\x00").decode("utf-8", errors="replace")
     if len(raw) < 64:
         raise VerificationError("Contract returned malformed string ABI data.")
     offset = int.from_bytes(raw[:32], "big")
@@ -85,14 +85,14 @@ def encode_constructor_args(
     head_size = 6 * 32
     for index in range(6):
         if index == 2:
-            head.append(address_bytes.rjust(32, b"\\x00"))
+            head.append(address_bytes.rjust(32, b"\x00"))
             continue
         value = values[index if index < 2 else index - 1].encode("utf-8")
         offset = head_size + len(tail)
         head.append(offset.to_bytes(32, "big"))
         tail.extend(len(value).to_bytes(32, "big"))
         tail.extend(value)
-        tail.extend(b"\\x00" * ((32 - len(value) % 32) % 32))
+        tail.extend(b"\x00" * ((32 - len(value) % 32) % 32))
     return "0x" + (b"".join(head) + bytes(tail)).hex()
 
 
