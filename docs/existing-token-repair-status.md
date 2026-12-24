@@ -77,13 +77,17 @@ The HYDRA dashboard now attempts to read:
 
 The inspector is read-only. A successful selector response does not prove that the deployed contract implements the archived source's function semantics, source verification, LP NFT ownership, liquidity lock, or executable exit depth.
 
-## Automated bytecode comparison result
+## Automated bytecode comparison status
 
-The Base CI verifier compiled the archived Standard JSON input with solc 0.8.24, read the target contract's runtime bytecode, and substituted the source-defined immutable using the value returned by the archived source's originalAdmin() selector. Both runtime bytecodes were 9,264 bytes, but the comparison found 182 differing byte positions. The first executable-code difference was at byte offset 3,592: the compiled expectation contained the project treasury address 0xc523a424f07f5ca3A96238b88142047f927607Fa, while deployed bytecode contained the token address 0x315d11bfb5595f6b1BEA50fF78d0AD6998263d91. This is not merely a CBOR metadata-hash difference. The result is a real source/runtime mismatch under the recovered compiler input. It does not by itself establish malicious behavior or identify the deployed source. The current selector-based immutable substitution is diagnostic only until the correct deployed source is recovered.
+The first verifier implementation produced a reported runtime mismatch, but subsequent code review found a defect in that verifier: it substituted the onchain `originalAdmin()` address into **every** compiler-declared immutable reference. That is invalid for this contract because inherited OpenZeppelin EIP-712 code also embeds constructor-derived immutable values, including the cached chain ID and `address(this)`. The reported differences therefore cannot be treated as evidence of a deployed-source mismatch. The earlier conclusion that executable runtime differed is withdrawn.
 
-The same run read the standard EIP-1967 implementation and beacon storage slots as zero. No standard EIP-1967 proxy or beacon was detected. This is evidence against the common upgradeable-proxy pattern, but it does not rule out every custom proxy or other upgrade mechanism. Until a different upgrade path is positively identified, treat the deployed token as non-upgradeable and do not promise an in-place logic repair.
+The uploaded Standard JSON input has now been compared with the repository archive. All 28 embedded Solidity source contents match, including the 4,809-character `src/HydraToken.sol`, and the compiler settings match (Solidity 0.8.24, optimizer enabled with 200 runs, Shanghai EVM target). The file-level byte difference is JSON formatting, not a Solidity source difference.
 
-A new CI verifier compiles the archived Standard JSON input with solc 0.8.24, reads the deployed runtime bytecode and originalAdmin() value from Base RPC, patches compiler immutable-reference ranges, and compares the resulting runtime bytecode. A match is required before source verification can be responsibly submitted. A mismatch or RPC/compiler failure blocks the check and is not treated as a successful verification.
+The verifier has been corrected to mask only the immutable-reference byte ranges identified by the compiler in **both** expected and deployed runtime bytecode before comparing the remaining bytes. This avoids incorrectly replacing distinct immutable values with one address. A passing result from this check will establish a non-immutable runtime match only; it will not establish exact immutable-value equivalence, exact source verification, or a security audit. The corrected CI run must complete before any source/runtime conclusion is made.
+
+The same earlier run read the standard EIP-1967 implementation and beacon storage slots as zero. No standard EIP-1967 proxy or beacon was detected. This is evidence against the common upgradeable-proxy pattern, but it does not rule out every custom proxy or other upgrade mechanism. Until a different upgrade path is positively identified, do not promise an in-place logic repair.
+
+The corrected CI verifier is read-only. It does not sign, approve, simulate, or broadcast transactions. A mismatch or RPC/compiler failure blocks the check and is not treated as successful verification.
 
 ## Pool warning
 
