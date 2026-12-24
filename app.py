@@ -156,6 +156,24 @@ with pages[3]:
             st.write("Pool fee tier:", report["pool_fee_tier"])
         if report.get("pool_liquidity_raw") is not None:
             st.write("Pool active liquidity (raw onchain units):", report["pool_liquidity_raw"])
+        market = report.get("market_data")
+        if market:
+            st.subheader("Public market data • DEX Screener")
+            st.write("DEX:", market["dex_id"])
+            st.write("Pair assets:", market["base_symbol"], "/", market["quote_symbol"])
+            st.write("Reported reserves:", market.get("base_reserve"), market["base_symbol"],
+                     "and", market.get("quote_reserve"), market["quote_symbol"])
+            st.metric("Reported pool liquidity (USD)", market.get("liquidity_usd_reported")
+                      if market.get("liquidity_usd_reported") is not None else "Unavailable")
+            st.metric("Reported 24h volume (USD)", market.get("volume_24h_usd_reported")
+                      if market.get("volume_24h_usd_reported") is not None else "Unavailable")
+            st.write("Reported 24h buys / sells:",
+                     market.get("buys_24h_reported"), "/", market.get("sells_24h_reported"))
+            st.caption("DEX Screener figures are third-party market data, not independently verified accounting. "
+                       "The displayed USD liquidity figure is not the same as quote-asset exit depth. "
+                       "Inspect the paired-asset reserve and actual trade impact separately.")
+        elif report.get("market_data_status"):
+            st.warning(report["market_data_status"])
         st.write("Source verification:", "NOT CHECKED by this RPC inspection")
         st.write("Inspection timestamp:", report["checked_at"])
         st.link_button("Open HYDRA contract on BaseScan", report["explorer_url"])
