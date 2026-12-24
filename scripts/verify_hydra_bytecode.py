@@ -290,4 +290,4 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except (VerificationError, OSError, ValueError, json.JSONDecodeError, subprocess.SubprocessError) as exc:
         print(f"VERIFICATION UNAVAILABLE: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from None
