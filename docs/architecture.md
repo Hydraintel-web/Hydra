@@ -15,7 +15,8 @@
 - Market adapter: read-only Binance Spot ticker and five-minute candle retrieval.
 - Forecast engine: transparent momentum heuristic with uncertainty bands and ranking score.
 - ExpertBoard: governed specialist registry for market intelligence, forecasting, technical analysis, trading research, portfolio, liquidity, risk, security, treasury, settlement, monetization, marketing, and audit.
-- Base verifier: read-only RPC checks for network, contract bytecode, and ERC-20 metadata/supply.
+- HYDRA Base verifier: read-only RPC checks for Base chain ID, existing HYDRA contract bytecode, ERC-20 metadata/supply, and reported pool token identities/fee/active-liquidity metadata.
+- Booty Bucks verifier: separate read-only adapter and address configuration. Booty Bucks internal credits, its token reference, and HYDRA token balances must never be conflated.
 - Ledger: SQLite prototype; production requires a transactional database, migrations, backups, and access controls.
 - Safety policy: default-deny approval boundary. It is not a signing service.
 - Wallet boundary: future independent wallet provider or hardware-wallet flow where the owner reviews and signs the exact transaction.
@@ -30,6 +31,10 @@ The momentum-heuristic-v1 model ranks liquid USDT spot pairs using:
 - realized short-horizon volatility.
 
 The model applies momentum decay, volatility uncertainty bands, and a risk penalty. The confidence score is a heuristic score, not a statistical probability. The model is not yet backtested or calibrated and must not be described as an AI model with proven predictive accuracy. Production forecasting requires historical data storage, walk-forward backtests, slippage-aware benchmarks, calibration, model-drift alerts, and independent evaluation.
+
+## HYDRA contract and pool verification
+
+The dedicated HYDRA inspector reads Base chain ID, token and pool bytecode presence, ERC-20 name/symbol/decimals/totalSupply, and pool token0/token1/fee/active liquidity where the reported pool exposes the expected interface. It does not establish explorer source verification, bytecode equivalence, token ownership or admin permissions, LP position ownership, lock status, USD TVL, or buy/sell execution. The default HYDRA token and pool addresses are project-provided references until the live inspection returns matching evidence. The source-verification field remains NOT_CHECKED because JSON-RPC bytecode presence is not explorer verification.
 
 ## Booty Bucks verification
 
