@@ -152,8 +152,33 @@ with pages[3]:
             st.write("Pool token1:", report["pool_token1"])
         if report.get("pool_fee_tier") is not None:
             st.write("Pool fee tier:", report["pool_fee_tier"])
+        if report.get("max_supply") is not None:
+            st.write("Source-declared MAX_SUPPLY:", report["max_supply"])
+            st.write("Admin:", report.get("admin", "Unavailable"))
+            st.write("Original admin:", report.get("original_admin", "Unavailable"))
+            st.write("Admin balance (raw units):", report.get("current_admin_balance_raw", "Unavailable"))
+            st.write("Original admin balance (raw units):", report.get("original_admin_balance_raw", "Unavailable"))
+            st.write("Metadata locked:", report.get("metadata_locked", "Unavailable"))
+            st.write("Contract isVerified() flag:", report.get("is_verified_flag", "Unavailable"))
+            st.warning("The recovered source sets isVerified() to true in the constructor. This is a project-controlled flag, NOT BaseScan source verification or an independent audit.")
+            if report.get("image_url"):
+                st.write("Onchain image URL:", report["image_url"])
+            if report.get("metadata_uri"):
+                st.write("Onchain metadata:", report["metadata_uri"])
+            if report.get("context"):
+                st.write("Onchain context:", report["context"])
+        elif report.get("source_getters_status"):
+            st.warning("Project-specific source getters unavailable: " + report["source_getters_status"])
         if report.get("pool_liquidity_raw") is not None:
             st.write("Pool active liquidity (raw onchain units):", report["pool_liquidity_raw"])
+        if report.get("pool_current_tick") is not None:
+            st.write("Pool current tick:", report["pool_current_tick"])
+            st.write("Pool sqrtPriceX96:", report.get("pool_sqrt_price_x96"))
+            st.write("Pool unlocked:", report.get("pool_unlocked"))
+        if report.get("pool_hydra_balance_raw") is not None:
+            st.write("Pool HYDRA token balance (raw):", report["pool_hydra_balance_raw"])
+            st.write("Pool quote asset:", report.get("pool_quote_token"))
+            st.write("Pool quote asset balance (raw):", report.get("pool_quote_balance_raw"))
         market = report.get("market_data")
         if market:
             st.subheader("Public market data • DEX Screener")
@@ -180,9 +205,9 @@ with pages[3]:
             st.success("Read-only contract and pool identity checks returned expected data. This is not an audit or proof of safe liquidity.")
         else:
             st.warning("Review required. Do not promote this pool as verified or trade-ready.")
-        st.caption("This inspector reads chain ID, bytecode presence, ERC-20 metadata/supply and pool token identities. "
-                   "It does not verify source code, owner permissions, LP position ownership, reserves in USD, lockups, "
-                   "or successful buy/sell execution.")
+        st.caption("This inspector reads chain ID, bytecode presence, ERC-20 metadata/supply, project-specific admin and metadata getters, "
+                   "pool token balances, Uniswap V3 slot0 and active liquidity. It does not prove deployed bytecode matches the recovered source, "
+                   "verify source on BaseScan, establish LP NFT ownership/range/lockups, calculate executable sell depth, or execute a buy/sell.")
     except base_token.ChainReadError as exc:
         st.error(f"HYDRA Base inspection unavailable: {exc}")
         st.caption("Unavailable data is not treated as zero or as proof of non-deployment.")
