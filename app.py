@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import streamlit as st
 
-from hydra.agents import EXPERT_BOARD
 from hydra import base_token, bootybucks
+from hydra.agents import EXPERT_BOARD
 from hydra.config import settings
 from hydra.forecast import MODEL_VERSION, get_top_forecasts
 from hydra.ledger import Ledger
