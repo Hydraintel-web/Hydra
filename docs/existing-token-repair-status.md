@@ -13,7 +13,7 @@ The repository previously contained no Solidity contract source. The project Lib
 - contracts/reference/HydraToken.sol
 - contracts/verification/HYDRA_STANDARD_JSON_INPUT.json
 
-This is project-supplied source material. It has **not** yet been proven to match the deployed runtime bytecode at the target address. Do not submit this source to BaseScan as a verified match until the compiler version, optimizer, EVM target, dependency contents, constructor arguments, and deployed bytecode all match.
+This is project-supplied source material. Automated comparison now reports an **executable runtime bytecode mismatch** against the deployed contract. Do not submit this source to BaseScan as a verified match.
 
 ## Recovered source configuration
 
@@ -29,7 +29,7 @@ This is project-supplied source material. It has **not** yet been proven to matc
   5. string metadata_
   6. string context_
 
-The original deployment transaction, constructor arguments, exact compiler build metadata, and verified deployed ABI have not been recovered from the available project materials. A current third-party indexer reports source unpublished, zero holders, and total supply/decimals not reported; this is an indexer observation, not direct BaseScan proof. The same page reports deployer 0xc523a424f07f5ca3A96238b88142047f927607Fa, which matches the treasury address shown in project-published HTML, but current onchain admin still requires a getter read.
+The original deployment transaction, exact deployed source, exact compiler build metadata, and verified deployed ABI have not been recovered from the available project materials. Getter-like selectors from the archived source return data, but because the executable bytecode does not match, their semantics cannot be assumed. A current third-party indexer reports source unpublished, zero holders, and total supply/decimals not reported; this is an indexer observation, not direct BaseScan proof. The same page reports deployer 0xc523a424f07f5ca3A96238b88142047f927607Fa, which matches the treasury address shown in project-published HTML, but current onchain admin still requires a getter read.
 
 ## Source-level review findings
 
@@ -75,7 +75,11 @@ The HYDRA dashboard now attempts to read:
 - Uniswap V3 fee tier, active liquidity, slot0 sqrt price, current tick, observation data, fee protocol, and unlocked flag.
 - DEX Screener's third-party pair market metrics, kept separate from chain reads.
 
-The inspector is read-only. A successful getter call does not prove source/bytecode equivalence, source verification, LP NFT ownership, liquidity lock, or executable exit depth.
+The inspector is read-only. A successful selector response does not prove that the deployed contract implements the archived source's function semantics, source verification, LP NFT ownership, liquidity lock, or executable exit depth.
+
+## Automated bytecode comparison result
+
+The Base CI verifier compiled the archived Standard JSON input with solc 0.8.24, read the target contract's runtime bytecode, and substituted the source-defined immutable using the value returned by the archived source's originalAdmin() selector. Both runtime bytecodes were 9,264 bytes, but the comparison found 182 differing byte positions. The first executable-code difference was at byte offset 3,592: the compiled expectation contained the project treasury address 0xc523a424f07f5ca3A96238b88142047f927607Fa, while deployed bytecode contained the token address 0x315d11bfb5595f6b1BEA50fF78d0AD6998263d91. This is not merely a CBOR metadata-hash difference. The result is a real source/runtime mismatch under the recovered compiler input. It does not by itself establish malicious behavior or identify the deployed source. The current selector-based immutable substitution is diagnostic only until the correct deployed source is recovered.
 
 A new CI verifier compiles the archived Standard JSON input with solc 0.8.24, reads the deployed runtime bytecode and originalAdmin() value from Base RPC, patches compiler immutable-reference ranges, and compares the resulting runtime bytecode. A match is required before source verification can be responsibly submitted. A mismatch or RPC/compiler failure blocks the check and is not treated as a successful verification.
 
