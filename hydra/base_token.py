@@ -151,6 +151,13 @@ def _code_exists(rpcs: tuple[str, ...], address: str) -> bool:
     return bool(code and code != "0x")
 
 
+def _storage_word(rpcs: tuple[str, ...], address: str, slot: str) -> str:
+    value = _read(rpcs, "eth_getStorageAt", [address, slot, "latest"])
+    if not isinstance(value, str) or not value.startswith("0x") or len(value) != 66:
+        raise ChainReadError("Base RPC returned malformed contract storage data.")
+    return value
+
+
 def inspect_dexscreener_pair(
     pool_address: str,
     token_address: str,
@@ -263,6 +270,25 @@ def inspect_hydra(
     if not token_deployed:
         result["status"] = "TOKEN_NOT_DEPLOYED"
         return result
+
+    # EIP-1967 checks are indicators only; nonstandard proxy patterns may differ.
+    implementation_slot = (
+        "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
+    )
+    beacon_slot = (
+        "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50"
+    )
+    try:
+        implementation_word = _storage_word(rpcs, token, implementation_slot)
+        beacon_word = _storage_word(rpcs, token, beacon_slot)
+        result["eip1967_implementation"] = _address_word(implementation_word)
+        result["eip1967_beacon"] = _address_word(beacon_word)
+        result["eip1967_proxy_detected"] = (
+            int(result["eip1967_implementation"], 16) != 0
+            or int(result["eip1967_beacon"], 16) != 0
+        )
+    except ChainReadError as exc:
+        result["proxy_slot_status"] = f"UNAVAILABLE: {exc}"
 
     name = _abi_string(_call(rpcs, token, "0x06fdde03"))
     symbol = _abi_string(_call(rpcs, token, "0x95d89b41"))
