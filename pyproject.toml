@@ -19,7 +19,7 @@ agents = ["langgraph>=0.2,<2", "openai>=1.40,<3"]
 dev = ["pytest>=8,<9", "ruff>=0.6,<1"]
 
 [tool.setuptools.packages.find]
-include = ["hydra*"]
+include = ["hydra*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
