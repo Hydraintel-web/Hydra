@@ -90,7 +90,7 @@ def get_5m_features(symbol: str) -> dict[str, Any]:
     taker_buy_quote_30m = sum(float(row[10]) for row in recent)
     returns = []
     closes = [float(row[4]) for row in rows]
-    for previous, current in zip(closes, closes[1:]):
+    for previous, current in zip(closes, closes[1:], strict=False):
         if previous > 0:
             returns.append((current / previous - 1.0) * 100.0)
     mean_return = sum(returns) / len(returns)
