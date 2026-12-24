@@ -74,6 +74,7 @@ Only public market-data and read-only RPC calls are used by these new adapters. 
 - Gas sponsorship outreach: `docs/sponsor-outreach.md`
 - Liquidity partner proposal: `docs/liquidity-partner-proposal.md`
 - Public risk disclosures: `docs/public-risk-disclosures.md`
+- Current market snapshot and liquidity asymmetry warning: `docs/current-market-snapshot-2026-12-23.md`
 - Static public landing page: `site/index.html`
 - MetaMask Agent Wallet market discovery integration: `integrations/metamask-agent-wallet/`
 
