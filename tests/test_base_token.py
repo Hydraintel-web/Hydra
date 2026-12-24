@@ -49,3 +49,21 @@ def test_signed_int24_decodes_negative_abi_word():
 
 def test_signed_int24_decodes_positive_abi_word():
     assert _signed_word("0x" + f"{123456:064x}", 24) == 123456
+
+
+
+def test_patch_immutables_replaces_address_reference():
+    from scripts.verify_hydra_bytecode import patch_immutables
+
+    code = "11" * 64
+    refs = {"42": [{"start": 0, "length": 32}]}
+    admin = "0x" + "ab" * 20
+    patched = patch_immutables(code, refs, admin)
+    assert patched == ("00" * 12) + ("ab" * 20) + ("11" * 32)
+
+
+def test_patch_immutables_rejects_invalid_reference_length():
+    from scripts.verify_hydra_bytecode import VerificationError, patch_immutables
+
+    with pytest.raises(VerificationError):
+        patch_immutables("11" * 64, {"42": [{"start": 0, "length": 12}]}, "0x" + "ab" * 20)
