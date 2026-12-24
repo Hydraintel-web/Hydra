@@ -5,6 +5,8 @@ issue credits, settle marketplace work, sign transactions, or broadcast transact
 """
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -22,11 +24,10 @@ app = FastAPI(
     redoc_url=None,
 )
 
-# Public API responses contain no account data or credentials. Restrict browser origins
-# in production with HYDRA_CORS_ORIGINS; wildcard is retained only for local development.
+# Configure exact browser origins in production; never enable credentialed wildcard CORS.
 _origins = [
     item.strip()
-    for item in __import__("os").getenv("HYDRA_CORS_ORIGINS", "http://localhost:8501").split(",")
+    for item in os.getenv("HYDRA_CORS_ORIGINS", "http://localhost:8501").split(",")
     if item.strip()
 ]
 app.add_middleware(
@@ -92,9 +93,7 @@ def hydra_asset() -> dict:
         "contract": HYDRA_TOKEN,
         "reported_pool": HYDRA_POOL,
         "explorer_url": f"https://basescan.org/token/{HYDRA_TOKEN}",
-        "uniswap_pool_url": (
-            "https://app.uniswap.org/explore/pools/base/" + HYDRA_POOL
-        ),
+        "uniswap_pool_url": f"https://app.uniswap.org/explore/pools/base/{HYDRA_POOL}",
         "verification_status": "requires_current_independent_verification",
         "market_value_guaranteed": False,
     }
