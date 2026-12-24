@@ -15,6 +15,10 @@ This plan does not authorize spending, borrowing, token issuance, deployment, ap
 - These addresses are project-provided references. The application must independently read deployed bytecode and pool token identities before describing them as confirmed.
 - The previously discussed 100,000,000 supply is a historical proposal, not a verified on-chain fact. Display actual totalSupply() from Base.
 
+## Current market warning — 2026-12-23
+
+The current DEX Screener snapshot for the previously reported Uniswap V3 pool displays about 79.95 million HYDRA valued near $120,000, but only about 0.0006862 WETH (approximately $1) on the quote side, with zero 24-hour volume in that snapshot. GeckoTerminal's separate snapshot showed three buys, zero sells, and less than $1 of 24-hour volume. Do not describe the headline USD liquidity as meaningful two-sided exit depth. The pool is extremely one-sided in the available third-party snapshot. Read the full evidence and limitations in docs/current-market-snapshot-2026-12-23.md. This is a launch blocker until pool positions, current tick, actual reserves, and executable sell depth are independently inspected.
+
 ## Zero-capital workstream
 
 ### 1. Build without spending
