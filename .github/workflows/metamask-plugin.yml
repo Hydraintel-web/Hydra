@@ -1,0 +1,38 @@
+name: HYDRA MetaMask Plugin Build
+
+on:
+  push:
+    branches:
+      - "feat/**"
+    paths:
+      - "integrations/metamask-agent-wallet/**"
+      - ".github/workflows/metamask-plugin.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "integrations/metamask-agent-wallet/**"
+      - ".github/workflows/metamask-plugin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/metamask-agent-wallet
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22.18"
+          cache: npm
+          cache-dependency-path: integrations/metamask-agent-wallet/package.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile TypeScript and generate Oclif manifest
+        run: npm run build
