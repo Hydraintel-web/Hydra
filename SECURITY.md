@@ -11,7 +11,9 @@ Do not publish secrets, private keys, seed phrases, wallet credentials, or explo
 ## Current security boundaries
 
 - Market adapters use public read-only endpoints; no exchange order endpoints are called.
-- Base RPC integration performs read-only chain and ERC-20 calls.
+- Base RPC integration performs read-only chain and ERC-20 calls for HYDRA and separately for Booty Bucks.
+- HYDRA pool inspection reads token0/token1, fee tier, and active liquidity metadata from the configured reported pool; it does not infer USD TVL or LP ownership.
+- The public landing page and funding/LP documents label unverified project claims and do not promise returns.
 - The application does not request, store, or derive wallet private keys or seed phrases.
 - Wallet signing and transaction broadcasting are not implemented.
 - Agent roles are research, analysis, reconciliation, audit, and approval-bound intent creation only.
@@ -19,6 +21,14 @@ Do not publish secrets, private keys, seed phrases, wallet credentials, or explo
 - Ledger writes use parameterized SQL, decimal amounts, and unique idempotency keys.
 - Container runs as a non-root user with a read-only root filesystem and dropped Linux capabilities.
 - Secrets must be supplied through runtime environment configuration and never committed.
+
+## Zero-capital launch controls
+
+- Existing HYDRA contract identity is preserved; no replacement token is deployed by this branch.
+- The HYDRA inspector uses only approved HTTPS Base RPC hosts and read-only JSON-RPC methods.
+- The MetaMask DEX discovery plugin performs a fixed HTTPS GET to the public DEX Screener API and has no wallet capabilities.
+- Grant, sponsor, and LP documents are drafts only. They do not imply applications were submitted, funds committed, or liquidity secured.
+- A displayed project-supplied address is not labeled verified until chain and explorer evidence support the claim.
 
 ## Before handling real funds
 
