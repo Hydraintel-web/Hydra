@@ -62,8 +62,9 @@ def test_mask_immutables_masks_each_compiler_reference_range():
     }
     masked = mask_immutables(code, refs)
     assert masked[:64] == "00" * 32
-    assert masked[64:96] == "11" * 16 + "00" * 16
-    assert masked[96:] == "11" * 16
+    assert masked[64:96] == "11" * 16
+    assert masked[96:128] == "00" * 16
+    assert masked[128:] == "11" * 16
 
 
 def test_mask_immutables_rejects_out_of_range_reference():
