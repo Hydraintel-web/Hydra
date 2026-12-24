@@ -12,6 +12,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -98,14 +99,19 @@ def compile_standard_json(input_path: Path) -> dict[str, Any]:
     if "evm.deployedBytecode.immutableReferences" not in outputs:
         outputs.append("evm.deployedBytecode.immutableReferences")
     command = ["npx", "--yes", "solc@0.8.24", "--standard-json"]
-    proc = subprocess.run(
-        command,
-        input=json.dumps(standard),
-        text=True,
-        capture_output=True,
-        timeout=300,
-        check=False,
-    )
+    # solcjs uses readFileSync(0); a regular file avoids intermittent EAGAIN
+    # errors seen when Node reads a large Standard JSON document from a pipe.
+    with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as standard_input:
+        standard_input.write(json.dumps(standard))
+        standard_input.seek(0)
+        proc = subprocess.run(
+            command,
+            stdin=standard_input,
+            text=True,
+            capture_output=True,
+            timeout=300,
+            check=False,
+        )
     if proc.returncode != 0:
         raise VerificationError(f"solc failed: {proc.stderr[-4000:]}")
     start = proc.stdout.find("{")
