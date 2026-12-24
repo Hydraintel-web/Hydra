@@ -119,6 +119,33 @@ def _call(rpcs: tuple[str, ...], target: str, selector: str) -> str:
     return _read(rpcs, "eth_call", [{"to": target, "data": selector}, "latest"])
 
 
+def _call_data(rpcs: tuple[str, ...], target: str, calldata: str) -> str:
+    return _read(rpcs, "eth_call", [{"to": target, "data": calldata}, "latest"])
+
+
+def _address_word(data: str, index: int = 0) -> str:
+    return "0x" + _word(data, index)[-40:]
+
+
+def _bool(data: str, index: int = 0) -> bool:
+    return _uint(data, index) != 0
+
+
+def _signed_word(data: str, bits: int = 24, index: int = 0) -> int:
+    value = _uint(data, index)
+    sign_bit = 1 << (bits - 1)
+    return value - (1 << bits) if value & sign_bit else value
+
+
+def _balance_of(rpcs: tuple[str, ...], token: str, account: str) -> int:
+    calldata = "0x70a08231" + account.lower().removeprefix("0x").rjust(64, "0")
+    return _uint(_call_data(rpcs, token, calldata))
+
+
+def _decode_string_call(rpcs: tuple[str, ...], target: str, selector: str) -> str:
+    return _abi_string(_call(rpcs, target, selector))
+
+
 def _code_exists(rpcs: tuple[str, ...], address: str) -> bool:
     code = _read(rpcs, "eth_getCode", [address, "latest"])
     return bool(code and code != "0x")
@@ -252,6 +279,46 @@ def inspect_hydra(
         "total_supply": str(Decimal(supply_raw) / (Decimal(10) ** decimals)),
     })
 
+    # Read the exact getters in the recovered project-supplied HydraToken source.
+    # These values are chain observations; they do not prove source/bytecode equivalence.
+    source_getters = {
+        "admin": "0xf851a440",
+        "original_admin": "0x1c7b2ff4",
+        "is_verified_flag": "0x80007e83",
+        "metadata_locked": "0xd7e45cd7",
+        "max_supply_raw": "0x32cb6b0c",
+        "image_url": "0xaba83150",
+        "metadata_uri": "0x392f37e9",
+        "context": "0xd0496d6a",
+    }
+    try:
+        result["admin"] = _address_word(_call(rpcs, token, source_getters["admin"]))
+        result["original_admin"] = _address_word(
+            _call(rpcs, token, source_getters["original_admin"])
+        )
+        result["is_verified_flag"] = _bool(
+            _call(rpcs, token, source_getters["is_verified_flag"])
+        )
+        result["metadata_locked"] = _bool(
+            _call(rpcs, token, source_getters["metadata_locked"])
+        )
+        max_supply_raw = _uint(_call(rpcs, token, source_getters["max_supply_raw"]))
+        result["max_supply_raw"] = str(max_supply_raw)
+        result["max_supply"] = str(Decimal(max_supply_raw) / (Decimal(10) ** decimals))
+        result["image_url"] = _decode_string_call(rpcs, token, source_getters["image_url"])
+        result["metadata_uri"] = _decode_string_call(
+            rpcs, token, source_getters["metadata_uri"]
+        )
+        result["context"] = _decode_string_call(rpcs, token, source_getters["context"])
+        result["original_admin_balance_raw"] = str(
+            _balance_of(rpcs, token, result["original_admin"])
+        )
+        result["current_admin_balance_raw"] = str(
+            _balance_of(rpcs, token, result["admin"])
+        )
+    except ChainReadError as exc:
+        result["source_getters_status"] = f"UNAVAILABLE: {exc}"
+
     if pool_deployed:
         try:
             token0 = "0x" + _word(_call(rpcs, pool, "0x0dfe1681"))[-40:]
@@ -261,11 +328,29 @@ def inspect_hydra(
             result["pool_contains_hydra"] = (
                 token0.lower() == token.lower() or token1.lower() == token.lower()
             )
+            result["pool_token0_balance_raw"] = str(_balance_of(rpcs, token0, pool))
+            result["pool_token1_balance_raw"] = str(_balance_of(rpcs, token1, pool))
+            if token0.lower() == token.lower():
+                result["pool_hydra_balance_raw"] = result["pool_token0_balance_raw"]
+                result["pool_quote_token"] = token1
+                result["pool_quote_balance_raw"] = result["pool_token1_balance_raw"]
+            elif token1.lower() == token.lower():
+                result["pool_hydra_balance_raw"] = result["pool_token1_balance_raw"]
+                result["pool_quote_token"] = token0
+                result["pool_quote_balance_raw"] = result["pool_token0_balance_raw"]
             try:
                 result["pool_fee_tier"] = _uint(_call(rpcs, pool, "0xddca3f43"))
                 result["pool_liquidity_raw"] = str(
                     _uint(_call(rpcs, pool, "0x1a686502"))
                 )
+                slot0 = _call(rpcs, pool, "0x3850c7bd")
+                result["pool_sqrt_price_x96"] = str(_uint(slot0, 0))
+                result["pool_current_tick"] = _signed_word(slot0, 24, 1)
+                result["pool_observation_index"] = _uint(slot0, 2)
+                result["pool_observation_cardinality"] = _uint(slot0, 3)
+                result["pool_observation_cardinality_next"] = _uint(slot0, 4)
+                result["pool_fee_protocol"] = _uint(slot0, 5)
+                result["pool_unlocked"] = _bool(slot0, 6)
             except ChainReadError:
                 result["pool_metadata_status"] = "PARTIAL"
         except ChainReadError as exc:
