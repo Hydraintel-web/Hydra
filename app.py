@@ -167,7 +167,7 @@ with pages[3]:
             st.write("Original admin balance (raw units):", report.get("original_admin_balance_raw", "Unavailable"))
             st.write("isMetadataLocked() selector result:", report.get("metadata_locked", "Unavailable"))
             st.write("isVerified() selector result:", report.get("is_verified_flag", "Unavailable"))
-            st.warning("These selectors come from the recovered project source, which currently FAILS executable-bytecode comparison against the deployed contract. Treat all returned values as raw selector responses, not verified semantics. isVerified() is not BaseScan source verification.")
+            st.warning("The earlier bytecode mismatch report was invalid: the first verifier substituted originalAdmin into every immutable slot. The corrected immutable-aware comparison is pending. Treat these as raw selector responses until runtime equivalence is established. isVerified() is not BaseScan source verification.")
             if report.get("image_url"):
                 st.write("imageUrl() selector result:", report["image_url"])
             if report.get("metadata_uri"):
@@ -204,7 +204,7 @@ with pages[3]:
                        "Inspect the paired-asset reserve and actual trade impact separately.")
         elif report.get("market_data_status"):
             st.warning(report["market_data_status"])
-        st.write("Recovered source match:", "MISMATCH DETECTED by automated executable-bytecode comparison")
+        st.write("Recovered source match:", "NOT YET ESTABLISHED — corrected immutable-aware comparison pending")
         st.write("BaseScan source verification:", "NOT VERIFIED")
         st.write("Inspection timestamp:", report["checked_at"])
         st.link_button("Open HYDRA contract on BaseScan", report["explorer_url"])
