@@ -29,7 +29,7 @@ This is project-supplied source material. It has **not** yet been proven to matc
   5. string metadata_
   6. string context_
 
-The original deployment transaction, constructor arguments, exact compiler build metadata, and verified deployed ABI have not been recovered from the available project materials.
+The original deployment transaction, constructor arguments, exact compiler build metadata, and verified deployed ABI have not been recovered from the available project materials. A current third-party indexer reports source unpublished, zero holders, and total supply/decimals not reported; this is an indexer observation, not direct BaseScan proof. The same page reports deployer 0xc523a424f07f5ca3A96238b88142047f927607Fa, which matches the treasury address shown in project-published HTML, but current onchain admin still requires a getter read.
 
 ## Source-level review findings
 
@@ -104,6 +104,7 @@ The dated market snapshot records a highly one-sided third-party reserve observa
 6. Confirm BaseScan source verification independently.
 7. Inspect admin authority and whether metadata is locked.
 8. Inspect Uniswap V3 pool state and every relevant LP NFT position, owner, range, and lock status.
+10. Reconcile the third-party holder/supply/decimals indexer gaps against direct Base RPC and BaseScan data; do not assume zero holders means zero token holders.
 9. Obtain independent buy and sell quotes at meaningful sizes before stating that public trading is operational.
 
 ## Prohibited shortcuts
