@@ -2,9 +2,9 @@
 """Read-only source-to-runtime-bytecode comparison for the existing HYDRA token.
 
 This script never signs, simulates, approves, or broadcasts transactions.
-It compiles the archived Standard JSON input and compares the expected deployed
-runtime bytecode against eth_getCode after patching Solidity immutable references
-with the onchain originalAdmin() value.
+It compiles the archived Standard JSON input and compares non-immutable runtime
+bytes against eth_getCode. Solidity immutable-reference ranges are masked on both
+sides because each immutable has its own constructor-derived value.
 """
 from __future__ import annotations
 
@@ -29,25 +29,16 @@ class VerificationError(RuntimeError):
     pass
 
 
-def patch_immutables(bytecode_hex: str, references: dict[str, list[dict[str, int]]], value: str) -> str:
-    """Patch compiler immutable-reference ranges with a 20-byte onchain address."""
-    if not value.startswith("0x") or len(value) != 42:
-        raise VerificationError("originalAdmin() returned an invalid address.")
-    address_bytes = bytes.fromhex(value[2:])
+def mask_immutables(bytecode_hex: str, references: dict[str, list[dict[str, int]]]) -> str:
+    """Zero compiler-declared immutable ranges before comparing runtime logic."""
     code = bytearray.fromhex(bytecode_hex.removeprefix("0x"))
     for ranges in references.values():
         for ref in ranges:
             start = ref["start"]
             length = ref["length"]
-            if length == 32:
-                replacement = address_bytes.rjust(32, b"\x00")
-            elif length == 20:
-                replacement = address_bytes
-            else:
-                raise VerificationError(f"Unsupported immutable reference length: {length}")
-            if start < 0 or start + length > len(code):
+            if length <= 0 or start < 0 or start + length > len(code):
                 raise VerificationError("Compiler immutable reference is outside deployed bytecode.")
-            code[start:start + length] = replacement
+            code[start:start + length] = b"\\x00" * length
     return code.hex()
 
 
@@ -213,36 +204,6 @@ def main() -> int:
     if not isinstance(onchain_code, str) or onchain_code in ("0x", "0x0"):
         raise VerificationError("No deployed runtime bytecode found at the existing HYDRA implementation address.")
 
-    original_admin_result = read_rpc(
-        "eth_call",
-        [{"to": TOKEN, "data": ORIGINAL_ADMIN_SELECTOR}, "latest"],
-    )
-    if not isinstance(original_admin_result, str) or len(original_admin_result) < 66:
-        raise VerificationError("Existing contract did not return a valid originalAdmin() ABI word.")
-    original_admin = "0x" + original_admin_result[-40:]
-
-    # Reconstruct the original constructor arguments from the contract's own getters.
-    getter_selectors = {
-        "name": "0x06fdde03",
-        "symbol": "0x95d89b41",
-        "image": "0xaba83150",
-        "metadata": "0x392f37e9",
-        "context": "0xd0496d6a",
-    }
-    getter_values = {}
-    for key, selector in getter_selectors.items():
-        raw_value = read_rpc("eth_call", [{"to": TOKEN, "data": selector}, "latest"])
-        if not isinstance(raw_value, str):
-            raise VerificationError(f"{key}() returned malformed ABI data.")
-        getter_values[key] = decode_abi_string(raw_value)
-    constructor_args = encode_constructor_args(
-        getter_values["name"],
-        getter_values["symbol"],
-        original_admin,
-        getter_values["image"],
-        getter_values["metadata"],
-        getter_values["context"],
-    )
 
     output = compile_standard_json(input_path)
     artifact = output.get("contracts", {}).get("src/HydraToken.sol", {}).get("HydraToken")
@@ -252,12 +213,56 @@ def main() -> int:
     expected = deployed.get("object", "")
     if not expected:
         raise VerificationError("Compiler did not produce deployed runtime bytecode.")
-    patched = patch_immutables(
-        expected,
-        deployed.get("immutableReferences", {}),
-        original_admin,
-    )
+    immutable_references = deployed.get("immutableReferences", {})
+    expected_masked = mask_immutables(expected, immutable_references)
     actual = onchain_code.removeprefix("0x").lower()
+    actual_masked = mask_immutables(actual, immutable_references)
+
+    print(f"Network: Base ({chain_id})")
+    print(f"Token: {TOKEN}")
+    print(f"Expected runtime bytes: {len(expected) // 2}")
+    print(f"Actual runtime bytes: {len(actual) // 2}")
+    immutable_ranges = sum(len(ranges) for ranges in immutable_references.values())
+    print(f"Immutable reference ranges excluded: {immutable_ranges}")
+    if expected_masked != actual_masked:
+        expected_bytes = bytes.fromhex(expected_masked)
+        actual_bytes = bytes.fromhex(actual_masked)
+        first = next(
+            (i for i, (left, right) in enumerate(zip(expected_bytes, actual_bytes, strict=False)) if left != right),
+            min(len(expected_bytes), len(actual_bytes)),
+        )
+        differing = sum(left != right for left, right in zip(expected_bytes, actual_bytes, strict=False))
+        print(f"First differing byte offset after immutable masking: {first}")
+        print(f"Differing byte positions after immutable masking: {differing}")
+
+        def without_cbor_metadata(code: bytes) -> tuple[bytes, bytes]:
+            if len(code) < 3:
+                return code, b""
+            metadata_length = int.from_bytes(code[-2:], "big")
+            metadata_start = len(code) - metadata_length - 2
+            if metadata_start < 0:
+                return code, b""
+            return code[:metadata_start], code[metadata_start:]
+
+        expected_core, expected_meta = without_cbor_metadata(expected_bytes)
+        actual_core, actual_meta = without_cbor_metadata(actual_bytes)
+        if expected_core == actual_core:
+            print("RESULT: NON-IMMUTABLE EXECUTABLE RUNTIME MATCH; CBOR METADATA DIFFERS.")
+            print(f"Expected CBOR metadata bytes: {len(expected_meta)}")
+            print(f"Actual CBOR metadata bytes: {len(actual_meta)}")
+            print("Immutable values were excluded and must be validated separately.")
+        else:
+            core_first = next(
+                (i for i, (left, right) in enumerate(zip(expected_core, actual_core, strict=False)) if left != right),
+                min(len(expected_core), len(actual_core)),
+            )
+            print(f"First executable-code difference offset after immutable masking: {core_first}")
+            print("RESULT: NON-IMMUTABLE EXECUTABLE RUNTIME MISMATCH.")
+        return 2
+    print("RESULT: NON-IMMUTABLE EXECUTABLE RUNTIME MATCH.")
+    print("All compiler-declared immutable ranges were excluded from this comparison.")
+    print("This is not a complete exact-bytecode verification or a security audit.")
+    return 0
 
     print(f"Network: Base ({chain_id})")
     print(f"Token: {TOKEN}")
