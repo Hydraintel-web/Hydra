@@ -34,6 +34,8 @@ Etherscan provides two official Streamable HTTP MCP endpoints:
 | Keyless | `https://mcp-keyless.etherscan.io/mcp` | 17 read-only tools, shared rate limits |
 | Authenticated | `https://mcp.etherscan.io/mcp` | 22 tools; uses your Etherscan API plan |
 
+The example at `config/etherscan.mcp.example.json` uses the common `mcpServers` JSON shape for clients that support that format. It is not a Codex CLI configuration file; use the Codex commands below for Codex.
+
 Keyless setup (no API key):
 
 ```powershell
