@@ -18,10 +18,14 @@ From the HYDRA repository root:
 ```powershell
 node --version
 npm --version
-npx skills add https://github.com/etherscan/skills
+# Install just the Etherscan Orchestrator globally for every configured agent:
+npx skills add https://github.com/etherscan/skills --skill etherscan -g -a '*' -y
+
+# Or install the complete Etherscan skill collection globally for every configured agent:
+npx skills add https://github.com/etherscan/skills -g -a '*' -y
 ```
 
-Follow the Skills CLI prompts to select the coding agent(s) and project scope. The official command installs all four skills. Review the upstream files before approving installation.
+The first command installs only the Orchestrator. The second installs the repository's full skill collection, including Flow, Contract Review, and Transaction Debugger. The `-g` flag selects global/user-level installation, `-a '*'` targets all configured agents, and `-y` accepts the CLI prompts. Review the upstream skill source before using it in an agent with sensitive access.
 
 Upstream installation instructions: https://github.com/etherscan/skills
 
