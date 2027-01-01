@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "etherscan": {
+      "url": "https://mcp-keyless.etherscan.io/mcp"
+    }
+  }
+}
