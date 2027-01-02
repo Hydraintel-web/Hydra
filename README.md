@@ -93,4 +93,4 @@ The current forecast is momentum-heuristic-v1, not a trained or independently va
 - No replacement token is deployed by this project.
 - Grant, sponsor, and LP outreach materials are drafts, not secured commitments.
 
-See `docs/bootyverse-platform.md`, `docs/architecture.md`, `docs/public-risk-disclosures.md`, and `docs/hydra-market-readiness.md`.
+See `docs/bootyverse-platform.md`, `docs/bootyverse-marketplace-roadmap.md`, `docs/bootyverse-affiliate-program.md`, `docs/hydra-investor-diligence-checklist.md`, `docs/production-readiness-master-checklist.md`, `docs/architecture.md`, `docs/public-risk-disclosures.md`, and `docs/hydra-market-readiness.md`.
